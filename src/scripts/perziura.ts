@@ -45,6 +45,8 @@ if (langas && nuorodos.length && typeof langas.showModal === 'function') {
   rasti('[data-tolesne]').addEventListener('click', () => rodyti(dabar + 1));
   rasti('[data-uzdaryti]').addEventListener('click', () => langas.close());
   langas.addEventListener('close', () => {
+    // Įvykis ateina pavėluotai: jei „Pirmyn“ langą jau vėl atidarė, istorijos atsukti nebereikia
+    if (langas.open) return;
     nuorodos[dabar]?.focus();
     if (istorijoje() !== undefined) history.back();
   });

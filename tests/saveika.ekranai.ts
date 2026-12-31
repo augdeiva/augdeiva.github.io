@@ -101,7 +101,9 @@ test.describe('nuotraukų peržiūra', () => {
     await page.goBack();
     await expect(perziura(page)).toBeHidden();
     await page.goForward();
-    await expect(perziura(page).locator('[data-skaitiklis]')).toHaveText('1 iš 4');
+    // Skaitiklio tekstas lieka ir uždarius, todėl tikrinamas pats langas
+    await expect(perziura(page)).toBeVisible();
+    await expect.poll(istorijoje).toBe(0);
     await page.reload();
     await expect(perziura(page).locator('[data-skaitiklis]')).toHaveText('1 iš 4');
     await page.getByRole('button', { name: 'Uždaryti' }).click();
