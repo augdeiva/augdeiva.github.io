@@ -110,6 +110,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - `skip_ci` nenurodyta tyčia: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“. Nurodžius bet kurią reikšmę, atsirastų „Publish Changes“ ir „Save without Publishing“.
 - Darbų rūšys – varnelės, o ne išskleidžiamas sąrašas: `dropdown_threshold` turi būti didesnis už rūšių skaičių.
 - Išjungta tai, ko užsakovui nereikia: peržiūra, antra skiltis, „AI Assistant“, svetimų nuotraukų bibliotekos, adreso (`slug`) keitimas. „Save as Template…“ konfigūracija nepaslepiama.
+- `description` CMS rodo tik kolekcijai („Darbai“). Vieno failo skiltims (`singletons`) jo nėra – paaiškinimai rašomi laukų užuominose (`hint`). Apie nesuprastus nustatymus CMS praneša naršyklės konsolėje; tai tikrina `administravimas.ekranai.ts`.
 - Pakeitus lauko pavidalą, jau atidarytas langas dirba su sena konfigūracija, kol neperkraunamas. Todėl skaitymas turi suprasti abu pavidalus.
 - Darbų įrašų žinutės – savos; vieno failo skiltims – bendros (`backend.commit_messages`), nes ten `{{collection}}` virsta žodžiu „Failai“.
 - Išbandyti be prisijungimo: `npm run dev` → `/admin/index.html` → „Work with Local Repository“ (Chrome arba Edge); po bandymo pakeitimus atšaukti. Testuose tą patį daro `atidarytiVietineSaugykla()` (`tests/cms.ts`): katalogas – naršyklės failų sistemoje, atšaukti nieko nereikia.

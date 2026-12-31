@@ -85,6 +85,9 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
 });
 
 test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis nuo“ – tik metai', async ({ page }) => {
+  // CMS konsolėje praneša apie nustatymus, kurių nesupranta, – jų vadovas lange nematytų
+  const nesuprasta: string[] = [];
+  page.on('console', (m) => { if (/\boption\b/i.test(m.text())) nesuprasta.push(m.text()); });
   await apsimesti(page, busena(0.13));
   await atidarytiVietineSaugykla(page, {
     'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
@@ -105,4 +108,5 @@ test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis
   await page.getByRole('button', { name: 'Save' }).click();
   await expect.poll(irasyta).toMatch(/^darbas: 2026-01-05-senas-darbas$/m);
   expect(await irasyta()).toMatch(/^patirtis_nuo: ['"]?2012['"]?$/m);
+  expect(nesuprasta).toEqual([]);
 });

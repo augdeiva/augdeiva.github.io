@@ -26,7 +26,6 @@ show_preview_links: false
 
 # Bendro nuotraukų katalogo nėra: kiekvieno darbo nuotraukos – jo paties kataloge. CMS šį lauką reikalauja nurodyti
 media_folder: src/darbai
-public_folder: ''
 
 media_libraries:
   # Svetimų nuotraukų bibliotekos ir paveikslėlių kūrimas čia nereikalingi – tik painiotų
@@ -109,14 +108,14 @@ collections:
           - { value: gerbuvis, label: Gerbūvis }
       - { name: aprasas, label: Aprašas, widget: text, required: false, hint: "Nebūtina. Keli sakiniai: kas pastatyta, iš ko, kas buvo svarbu." }
 
+# Vieno failo skiltims aprašo (description) CMS nerodo – kas svarbu, rašoma laukų užuominose
 singletons:
   - name: pradzia
     label: Pradžios puslapis
     icon: home
     file: src/data/pradzia.yml
-    description: Tai, ką lankytojas pamato pirmiausia. Tušti laukai svetainėje nerodomi.
     fields:
-      - { name: sukis, label: Šūkis, widget: string, required: false, hint: "Didžiausias užrašas puslapio viršuje. Trumpai – 2–4 žodžiai." }
+      - { name: sukis, label: Šūkis, widget: string, required: false, hint: "Didžiausias užrašas puslapio viršuje. Trumpai – 2–4 žodžiai. Kitus šios skilties laukus galima palikti tuščius – tušti svetainėje nerodomi." }
       - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma iškart po šūkiu, kita spalva. Kartu su šūkiu turi skaitytis kaip vienas sakinys." }
       - { name: ivadas, label: Sakinys po šūkiu, widget: text, required: false, hint: "Vienas sakinys – ką statote ir kam." }
       - { name: vietove, label: Vietovė, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Kauno r. Rodoma puslapio viršuje: kol darbų nėra – namo piešinyje, vėliau – juostoje po nuotrauka." }
@@ -141,9 +140,8 @@ singletons:
     label: Paslaugos
     icon: format_list_numbered
     file: src/data/paslaugos.yml
-    description: Skyrius „Ką statome“. Kol eilučių nėra, jis svetainėje nerodomas.
     fields:
-      - { name: sakinys, label: Sakinys po antrašte, widget: text, required: false }
+      - { name: sakinys, label: Sakinys po antrašte, widget: text, required: false, hint: "Rodomas po antrašte „Ką statome“." }
       - name: sarasas
         label: Paslaugos
         label_singular: Paslauga
@@ -151,7 +149,7 @@ singletons:
         required: false
         collapsed: true
         summary: '{{pavadinimas}}'
-        hint: "Svetainėje rodomos ta pačia tvarka ir sunumeruojamos. Tvarką galima keisti."
+        hint: "Svetainėje rodomos ta pačia tvarka ir sunumeruojamos. Tvarką galima keisti. Ištrynus visas, skyrius „Ką statome“ nerodomas."
         fields:
           - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Pvz.: Pamatai." }
           - { name: sakinys, label: Sakinys, widget: string, required: false, hint: "Nebūtina. Vienas trumpas sakinys, ką darote." }
@@ -159,10 +157,9 @@ singletons:
     label: Apie mus
     icon: groups
     file: src/data/apie.yml
-    description: Kai nėra nei teksto, nei vertybių, skyrius svetainėje nerodomas.
     fields:
       - { name: antraste, label: Antraštė, widget: string, required: false }
-      - { name: tekstas, label: Tekstas, widget: text, required: false, hint: "Kad prasidėtų nauja pastraipa, palikite tuščią eilutę." }
+      - { name: tekstas, label: Tekstas, widget: text, required: false, hint: "Kad prasidėtų nauja pastraipa, palikite tuščią eilutę. Kai nėra nei teksto, nei vertybių, skyrius svetainėje nerodomas." }
       - name: vertybes
         label: Vertybės
         label_singular: Vertybė
@@ -178,9 +175,8 @@ singletons:
     label: Kontaktai ir rekvizitai
     icon: contacts
     file: src/data/kontaktai.yml
-    description: Tušti laukai svetainėje nerodomi.
     fields:
-      - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Galima rašyti ir taip: 0 612 34567, ir taip: +370 612 34567. Šiuo numeriu skambina visi svetainės mygtukai." }
+      - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Galima rašyti ir taip: 0 612 34567, ir taip: +370 612 34567. Šiuo numeriu skambina visi svetainės mygtukai. Tušti šios skilties laukai svetainėje nerodomi." }
       - { name: epastas, label: El. paštas, widget: string, required: false }
       - { name: vardas, label: Vardas ir pavardė, widget: string, required: false }
       - { name: pareigos, label: Pareigos, widget: string, required: false, hint: "Rodomos po pavardės, pvz.: vadovas." }
