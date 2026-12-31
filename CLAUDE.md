@@ -85,7 +85,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - „Actions“ aplinka skiriasi nuo kompiuterio (`GITHUB_ACTIONS`, `CI`, „Linux“). Prieš siunčiant pakeistus testus paleisti ir `GITHUB_ACTIONS=true CI=true npm test`.
 - Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`, `/tuscias/`; kiekvieno – pradžia, `darbai/` ir naujausias darbas `darbas/`. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
 - Kontrastas (tekstas 4,5:1, valdiklių ribos ir fokusas 3:1), antraščių lygiai ir išlindimas už ekrano matuojami visuose puslapiuose (`isvaizda.ekranai.ts`).
-- Bandomasis kūrimas valdomas kintamaisiais `AD_TURINYS` (turinio katalogas), `AD_BANDYMAS` (vardas; rezultatas – `.bandymai/<vardas>`, savas nuotraukų podėlis), `AD_DATA` (kūrimo diena) ir `AD_ADRESAS` (svetainės adresas).
+- Bandomasis kūrimas valdomas kintamaisiais `AD_TURINYS` (turinio katalogas), `AD_BANDYMAS` (vardas; rezultatas – `.bandymai/<vardas>`, savas nuotraukų podėlis), `AD_DATA` (kūrimo diena) ir `AD_ADRESAS` (svetainės adresas; numatytasis – tikrasis).
 - Testuose – tik piešiniai ir išgalvoti duomenys, ne tikros nuotraukos ar žmonės.
 
 ## Talpa ir būklė
@@ -121,12 +121,12 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - `queue: max` reikalingas: be jo laukiantis darbas atšaukiamas atsiradus naujesniam, ir būklės puslapis rodytų nepavykusį išsaugojimą.
 - Siunčiama tik į `main`, niekada `--force`, prieš tai – `git pull --rebase`, nes turinį gali būti pakeitęs užsakovas.
 
-## Kai bus prijungtas domenas
+## Svetainės adresas ir domenas
 
-Kol adresas baigiasi `github.io`, paieškos sistemoms svetainė uždaryta: visi puslapiai su `noindex`, be kanoninio adreso, nėra svetainės žemėlapio, o `robots.txt` draudžia viską. Tai valdo vienas jungiklis – `SVETAINE` faile `src/lib/adresas.ts` (`INDEKSUOJAMA`); kaip viskas atrodys pakeitus, tikrina testas su `AD_ADRESAS` (`tests/kurimas.test.ts`).
-
-1. `src/lib/adresas.ts` – `SVETAINE` = `https://augdeiva.lt`. Indeksavimas, kanoniniai adresai, žemėlapis ir `robots.txt` įsijungia patys.
-2. `public/admin/config.yml` – `site_url` ir `display_url`; `README.md` – nuorodos.
-3. `config.yml` skiltyje „Svetainės nustatymai“ pridėti lauką `domenas_iki` („Domenas apmokėtas iki“, data `YYYY-MM-DD`) – to pareikalaus ir `tests/cms.test.ts` – ir įrašyti datą į `src/data/nustatymai.yml`. Būklės puslapyje domeno eilutė atsiras pati.
-4. „GitHub“ → Settings → Pages → Custom domain, sulaukti sertifikato, įjungti „Enforce HTTPS“. Failo `CNAME` nereikia: publikuojama per „Actions“. Senasis adresas `augdeiva.github.io` nukreips pats.
-5. Patikrinti: gyvame puslapyje nebėra `noindex`, `/robots.txt` leidžia, `/sitemap-index.xml` atsidaro.
+- Adresas – `https://augdeiva.lt` (be `www`, be brūkšnio gale). Jį nustato `SVETAINE` faile `src/lib/adresas.ts`; iš ten – kanoniniai ir bendrinimo adresai, struktūriniai duomenys, svetainės žemėlapis, `robots.txt`, būklės puslapio domeno eilutė ir „Actions“ pranešimų nuorodos. Ranka jis pakartotas tik ten, kur kodo nėra: `public/admin/config.yml` (`site_url`, `display_url` ir `domenas_iki` užuomina; ar sutampa, tikrina `tests/cms.test.ts`) ir `README.md`. Testuose tikrasis adresas įrašytas tyčia.
+- `www.augdeiva.lt` ir `augdeiva.github.io` į jį nukreipia „GitHub“. Savas domenas įrašytas „GitHub“ → Settings → Pages; failo `CNAME` nereikia, nes publikuojama per „Actions“. Domenas registruotas „Getspace“, ten pat ir DNS.
+- Repozitorijos vardas `augdeiva/augdeiva.github.io` – ne svetainės adresas, jis nesikeičia (`src/lib/github.ts`, `config.yml` `repo`).
+- **Pratęsus domeną** – tik nauja data: `/admin` → „Svetainės nustatymai“ → „Domenas apmokėtas iki“ (`domenas_iki` faile `src/data/nustatymai.yml`). Sąskaita už pratęsimą ateina kiekvieną rugpjūtį ir apmokama ranka; įrašoma ne registro galiojimo pabaiga, o kitas mokėjimo terminas. Būklės puslapis ima raginti likus 90 dienų, likus mažiau nei 30 – rodo klaidą (`bukle.ts`).
+- **Paieškai svetainė atidaryta.** `noindex` visada turi tik 404 ir `/admin/` puslapiai, o `/darbai/` – kol darbų nėra; jų nėra ir žemėlapyje.
+- **Laikino adreso režimas** paliktas bandymams: adresui baigiantis `github.io`, `INDEKSUOJAMA` išsijungia – visi puslapiai su `noindex`, be kanoninio adreso, žemėlapio nėra, `robots.txt` draudžia viską, domeno eilutės nėra. Taip svetainė neatsirastų paieškoje dviem adresais, jei ją tektų rodyti be domeno. Pasižiūrėti – `AD_ADRESAS=https://augdeiva.github.io npm run build`; abu režimus tikrina `tests/kurimas.test.ts`.
+- Pakeitus domeną: `SVETAINE`, `config.yml`, `README.md`, tikrasis adresas testuose, „Pages“ nustatymai ir DNS. `/admin` raktas naršyklėje saugomas kiekvienam adresui atskirai – naujuoju reikia prisijungti iš naujo.

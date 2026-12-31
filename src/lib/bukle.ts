@@ -37,7 +37,7 @@ export interface Busena {
   nuotraukos_pedsakas: number;
   /** Sekundėmis */
   kurimo_trukme: number;
-  /** null – savo domeno dar nėra; `iki` – iki kada apmokėtas, jei įrašyta */
+  /** null – svetainė veikia laikinu adresu; `iki` – iki kada apmokėtas, jei įrašyta */
   domenas: { vardas: string; iki: Iso | null } | null;
   cms_versija: string | null;
 }

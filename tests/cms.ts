@@ -2,6 +2,7 @@
    nereikia, niekas niekur nesiunčiama. Tikrame lange viskas taip pat, tik saugykla – „GitHub“. */
 import type { Locator, Page, Route } from '@playwright/test';
 import { TALPOS_RIBA, type Busena } from '../src/lib/bukle.ts';
+import { DOMENAS_IKI } from './bandomasis-turinys.mjs';
 
 /** Būklės failas, kai užimta tokia ribos dalis. */
 export function busena(dalis: number, keisti: Partial<Busena> = {}): Busena {
@@ -11,7 +12,7 @@ export function busena(dalis: number, keisti: Partial<Busena> = {}): Busena {
     dydziai: { nuotraukos: uzimta - 6_100_000, svetaine: 6_100_000, is_viso: uzimta },
     kiekiai: { darbai: Math.round(dalis * 600), nuotraukos: Math.round(dalis * 2400) },
     nuotraukos_pedsakas: 400_000, kurimo_trukme: 21.4,
-    domenas: null, cms_versija: '5.26.1', ...keisti,
+    domenas: { vardas: 'augdeiva.lt', iki: DOMENAS_IKI }, cms_versija: '5.26.1', ...keisti,
   };
 }
 

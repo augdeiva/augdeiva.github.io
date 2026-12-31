@@ -6,26 +6,62 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
-import type { Rusis } from './bandomasis-turinys.mjs';
+import { domenoVardas } from '../src/lib/adresas.ts';
+import { DOMENAS_IKI, type Rusis } from './bandomasis-turinys.mjs';
 import { kurti as kurtiSvetaine } from './kurti.mjs';
 import { DARBAI, ILGAS, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
 
 sharp.cache(false);
 
-interface Sukurta { isvestis: string; dist: string; html: string[]; puslapis: (k: string) => string }
+/** Tikrasis adresas – numatytasis: bandomieji kūrimai be AD_ADRESAS kuria būtent jam. */
+const SVETAINE = 'https://augdeiva.lt';
+const LAIKINAS = 'https://augdeiva.github.io';
+/** Puslapiai, kurių paieškoje nereikia niekada. Kol darbų nėra, prie jų prisideda ir /darbai/. */
+const NIEKADA = ['404.html', 'admin/bukle/index.html'];
+
+/** Adresai ir atvirumas paieškai. Savame domene atidaryta viskas, išskyrus NIEKADA, laikinu adresu – nieko. */
+function patikrintiAdresus(dist: string, html: string[], svetaine: string): void {
+  const uzdaryti: string[] = [];
+  for (const f of html) {
+    const h = readFileSync(path.join(dist, f), 'utf8');
+    const uzdarytas = h.includes('<meta name="robots" content="noindex">');
+    if (uzdarytas) uzdaryti.push(f);
+    // Kanoninį adresą turi kiekvienas indeksuojamas puslapis ir tik jis
+    const tikras = uzdarytas ? undefined : `${svetaine}/${encodeURI(f.replace(/index\.html$/, ''))}`;
+    assert.equal(/<link rel="canonical" href="([^"]+)"/.exec(h)?.[1], tikras, f);
+    assert.equal(/<meta property="og:url" content="([^"]+)"/.exec(h)?.[1], tikras, f);
+    assert.ok(/<meta property="og:image" content="([^"]+)"/.exec(h)?.[1]?.startsWith(`${svetaine}/`), f);
+    const imone = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(h)?.[1] ?? '{}') as { url?: string; image?: string };
+    assert.deepEqual([imone.url, imone.image], [`${svetaine}/`, `${svetaine}/bendrinimas.png`], f);
+    // „//“ – nes „github.com/augdeiva/augdeiva.github.io“ yra repozitorija, ne svetainės adresas
+    assert.ok(!h.includes((svetaine === SVETAINE ? LAIKINAS : SVETAINE).replace('https:', '')), `${f}: kitas svetainės adresas`);
+  }
+  const robots = readFileSync(`${dist}/robots.txt`, 'utf8');
+  if (!domenoVardas(svetaine)) {
+    assert.deepEqual(uzdaryti, html);
+    assert.deepEqual(readdirSync(dist).filter((f) => f.startsWith('sitemap')), []);
+    assert.match(robots, /^User-agent: \*\nDisallow: \/$/m);
+    assert.doesNotMatch(robots, /Allow|Sitemap/);
+    return;
+  }
+  const yraDarbu = html.some((f) => /^darbai\/.+\/index\.html$/.test(f));
+  assert.deepEqual(uzdaryti, [...NIEKADA, ...(yraDarbu ? [] : ['darbai/index.html'])]);
+  assert.equal(robots, `User-agent: *\nAllow: /\n\nSitemap: ${svetaine}/sitemap-index.xml\n`);
+  assert.match(readFileSync(`${dist}/sitemap-index.xml`, 'utf8'), new RegExp(`<loc>${svetaine}/sitemap-0\\.xml</loc>`));
+  const zemelapis = [...readFileSync(`${dist}/sitemap-0.xml`, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? '');
+  assert.deepEqual(zemelapis.sort(), html.filter((f) => !uzdaryti.includes(f)).map((f) => `${svetaine}/${encodeURI(f.replace(/index\.html$/, ''))}`).sort());
+}
+
+interface Sukurta { isvestis: string; dist: string; puslapis: (k: string) => string }
 async function kurti(rusis: Rusis, netvarkingi = false, kita: Record<string, string> = {}, vardas: string = rusis): Promise<Sukurta> {
   const { isvestis } = await kurtiSvetaine(rusis, `kurimas-${vardas}`, netvarkingi, kita);
   const dist = `.bandymai/kurimas-${vardas}`;
   await promisify(execFile)(process.execPath, ['scripts/tikrinti-nuorodas.mjs', dist], { env: { ...process.env, ...kita } });
-  const html = readdirSync(dist, { recursive: true }).map(String).filter((x) => x.endsWith('.html') && x !== path.join('admin', 'index.html'));
-  for (const f of html) {
-    const h = readFileSync(path.join(dist, f), 'utf8');
-    // Jokių sulūžusių paveikslėlių ir jokio neapdoroto turinio
-    assert.doesNotMatch(h, /undefined|\[object|NaN|src=""|href=""/, f);
-    // Kol adresas laikinas, neindeksuojamas nė vienas puslapis
-    if (!kita['AD_ADRESAS']) assert.match(h, /<meta name="robots" content="noindex">/, f);
-  }
-  return { isvestis, dist, html, puslapis: (k) => readFileSync(`${dist}/${k.endsWith('.html') ? k : `${k}index.html`}`, 'utf8') };
+  const html = readdirSync(dist, { recursive: true }).map((f) => String(f).replaceAll(path.sep, '/')).filter((x) => x.endsWith('.html') && x !== 'admin/index.html').sort();
+  // Jokių sulūžusių paveikslėlių ir jokio neapdoroto turinio
+  for (const f of html) assert.doesNotMatch(readFileSync(path.join(dist, f), 'utf8'), /undefined|\[object|NaN|src=""|href=""/, f);
+  patikrintiAdresus(dist, html, kita['AD_ADRESAS'] ?? SVETAINE);
+  return { isvestis, dist, puslapis: (k) => readFileSync(`${dist}/${k.endsWith('.html') ? k : `${k}index.html`}`, 'utf8') };
 }
 const beTarpu = (t: string): string => t.replaceAll('\u00a0', ' ').replaceAll('&quot;', '"');
 /** Vieno elemento, kurio pradžia atitinka, HTML iki jo pabaigos žymos (vidinių tokių pat nėra). */
@@ -83,7 +119,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.equal([...darbas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 4);
   assert.match(darbas, /href="\/darbai\/">← Visi darbai<\/a>/);
   assert.doesNotMatch(darbas, /Kiti darbai/);
-  assert.match(darbas, /<meta property="og:image" content="https:\/\/augdeiva\.github\.io\/nuotraukos\/[0-9a-f]+-bendrinimui\.jpg"/);
+  assert.match(darbas, /<meta property="og:image" content="https:\/\/augdeiva\.lt\/nuotraukos\/[0-9a-f]+-bendrinimui\.jpg"/);
   // Iš dalies sugadintas: lieka viena tinkama nuotrauka ir žinoma rūšis; vietos nėra – nėra ir jos eilutės
   const sugadintas = puslapis('darbai/2023-05-05-dalis-sugadinta/');
   assert.equal([...sugadintas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 1);
@@ -105,7 +141,8 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   const busena = JSON.parse(readFileSync(`${dist}/admin/busena.json`, 'utf8')) as { kiekiai: object; dydziai: { nuotraukos: number }; domenas: unknown };
   assert.deepEqual(busena.kiekiai, { darbai: 14, nuotraukos: DARBAI.reduce((s, d) => s + d.etapai.length, 0) + 2 + 2 + 2 + 1 + 1 + 1 + 1 });
   assert.ok(busena.dydziai.nuotraukos > 100_000);
-  assert.equal(busena.domenas, null);
+  assert.deepEqual(busena.domenas, { vardas: 'augdeiva.lt', iki: DOMENAS_IKI });
+  assert.match(puslapis('admin/bukle/'), /data-eilute="domenas"/);
 });
 
 test('neužpildyta nieko: svetainė susikuria, tuščių skyrių, mygtukų ir meniu punktų nėra', async () => {
@@ -119,10 +156,12 @@ test('neužpildyta nieko: svetainė susikuria, tuščių skyrių, mygtukų ir me
   assert.match(puslapis('darbai/'), /<p class="tuscia">/);
   assert.doesNotMatch(puslapis('privatumas/'), /Klausimai/);
   assert.equal(existsSync(`${dist}/nuotraukos`), false);
+  const { domenas } = JSON.parse(readFileSync(`${dist}/admin/busena.json`, 'utf8')) as { domenas: unknown };
+  assert.deepEqual(domenas, { vardas: 'augdeiva.lt', iki: null }, 'data neįrašyta – būklės puslapis jos paprašys');
 });
 
 test('darbų dar nėra – taip svetainė paleidžiama', async () => {
-  const { puslapis, dist } = await kurti('be-darbu');
+  const { puslapis } = await kurti('be-darbu');
   const pradzia = puslapis('');
   assert.deepEqual(skyriai(pradzia), ['paslaugos', 'apie', 'kontaktai']);
   assert.deepEqual(sviesus(pradzia), ['apie'], 'šviesi juosta pereina „Apie mus“');
@@ -142,20 +181,14 @@ test('darbų dar nėra – taip svetainė paleidžiama', async () => {
   // Į tuščią darbų puslapį niekas neveda, bet adresu jis pasiekiamas
   for (const k of ['', 'darbai/', 'privatumas/', '404.html']) assert.doesNotMatch(puslapis(k), /href="\/darbai\/"/, k);
   assert.notEqual(aprasymas(darbai), aprasymas(pradzia));
-  // Laikinas adresas: svetainės žemėlapio nėra, o robots.txt draudžia indeksuoti
-  assert.deepEqual(readdirSync(dist).filter((f) => f.startsWith('sitemap')), []);
-  assert.match(readFileSync(`${dist}/robots.txt`, 'utf8'), /^User-agent: \*\nDisallow: \/$/m);
-  assert.doesNotMatch(pradzia, /rel="canonical"|og:url/);
 });
 
-test('prijungus domeną, indeksavimas įsijungia savaime', async () => {
-  const { puslapis, dist, html } = await kurti('be-darbu', false, { AD_ADRESAS: 'https://pavyzdys.lt' }, 'domenas');
-  const uzdaryti = html.filter((f) => /<meta name="robots" content="noindex">/.test(readFileSync(path.join(dist, f), 'utf8'))).map((f) => f.replaceAll(path.sep, '/')).sort();
-  assert.deepEqual(uzdaryti, ['404.html', 'admin/bukle/index.html', 'darbai/index.html'], 'neindeksuojama tik tai, ko paieškoje nereikia niekada');
-  assert.deepEqual([...readFileSync(`${dist}/sitemap-0.xml`, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), ['https://pavyzdys.lt/', 'https://pavyzdys.lt/privatumas/']);
-  assert.match(readFileSync(`${dist}/robots.txt`, 'utf8'), /Allow: \/\n\nSitemap: https:\/\/pavyzdys\.lt\/sitemap-index\.xml/);
-  assert.match(puslapis(''), /<link rel="canonical" href="https:\/\/pavyzdys\.lt\/">/);
-  assert.match(puslapis('admin/bukle/'), /data-eilute="domenas"/);
+test('laikinu adresu svetainė uždaryta paieškai, o domeno eilutės būklės puslapyje nėra', async () => {
+  // Ar uždaryti visi puslapiai, nėra žemėlapio, o robots.txt draudžia, tikrina patikrintiAdresus()
+  const { puslapis, dist } = await kurti('trys', false, { AD_ADRESAS: LAIKINAS }, 'laikinas');
+  assert.doesNotMatch(puslapis('admin/bukle/'), /data-eilute="domenas"/);
+  const busena = JSON.parse(readFileSync(`${dist}/admin/busena.json`, 'utf8')) as { domenas: unknown };
+  assert.equal(busena.domenas, null);
 });
 
 test('vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ nėra', async () => {

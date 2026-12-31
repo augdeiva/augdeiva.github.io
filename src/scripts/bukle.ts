@@ -79,7 +79,7 @@ async function pagrindinis(): Promise<void> {
   } else if (p.busena === 'vyksta') eilute('publikavimas', 'gerai', 'Publikuojama… Tai trunka kelias minutes.', paskutini);
   else eilute('publikavimas', 'gerai', 'Paskutinis išsaugojimas publikuotas.', paskutini);
 
-  // Kol savo domeno nėra, jo eilutės puslapyje nėra
+  // Laikinu adresu domeno eilutės puslapyje nėra
   const dom = b?.domenas ? domenas(b.domenas, siandienLietuvoje()) : undefined;
   if (dom) eilute('domenas', dom.lygis, dom.tekstas);
   else if (!b && document.querySelector('[data-eilute="domenas"]')) eilute('domenas', 'nezinoma', NEPAVYKO);

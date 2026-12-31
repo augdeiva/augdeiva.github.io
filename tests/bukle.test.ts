@@ -95,7 +95,7 @@ test('domeno datos slenksčiai: 90 ir 30 dienų', () => {
   assert.equal(beTarpu(d('2029-12-29').tekstas), 'pavyzdys.lt apmokėtas iki 2029 m. gruodžio 29 d.');
   assert.match(beTarpu(d('2027-03-22').tekstas), /iki 2027 m\. kovo 22 d\. Liko 21 diena – pratęskite/);
   assert.match(beTarpu(d('2027-02-28').tekstas), /buvo apmokėtas iki 2027 m\. vasario 28 d\. Pratęskite domeną/);
-  // Kol savo domeno nėra, jo pratęsti nereikia
+  // Laikinas adresas – ne mūsų, jo pratęsti nereikia
   assert.equal(domenoVardas('https://augdeiva.github.io'), null);
   assert.equal(domenoVardas('https://www.pavyzdys.lt'), 'pavyzdys.lt');
 });

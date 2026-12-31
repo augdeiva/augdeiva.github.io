@@ -14,8 +14,8 @@ import { dabartinisIrasas, papildytiBusena } from './src/lib/talpa.ts';
 const NARSYKLES = ['chrome100', 'edge100', 'firefox100', 'safari15', 'ios15'];
 
 const ISVESTIS = BANDYMAS ? `./.bandymai/${BANDYMAS}` : './dist';
-/** Į svetainės žemėlapį – tik indeksuojami puslapiai: be būklės ir, kol darbų nėra, be /darbai/. Kol adresas
-    laikinas, žemėlapio nėra iš viso (src/lib/adresas.ts). Jis sudaromas jau sukūrus puslapius, todėl sprendžiama iš jų pačių. */
+/** Į svetainės žemėlapį – tik indeksuojami puslapiai: be būklės ir, kol darbų nėra, be /darbai/. Laikinu
+    adresu žemėlapio nėra iš viso (src/lib/adresas.ts). Jis sudaromas jau sukūrus puslapius, todėl sprendžiama iš jų pačių. */
 const indeksuojamas = (adresas) => !/<meta name="robots" content="noindex"/.test(readFileSync(path.join(ISVESTIS, decodeURI(new URL(adresas).pathname), 'index.html'), 'utf8'));
 
 /** Pabaigoje – iš podėlio išmetamos nebenaudojamos nuotraukos ir suskaičiuojama, kiek vietos užima svetainė

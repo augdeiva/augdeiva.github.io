@@ -11,6 +11,9 @@ import { piesinys } from './pavyzdziai/statyba.mjs';
 /** Telefono įrašyti duomenys: fotografavimo vieta (GPS), modelis ir pasukimas. */
 export const TELEFONO = { IFD0: { Make: 'Telefonas', Model: 'Bandomasis' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '55/1 2/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '23/1 58/1 0/1' } };
 
+/** Iki kada apmokėtas domenas bandomajame turinyje – ne tikra data. */
+export const DOMENAS_IKI = '2099-12-29';
+
 /** Turinio variantai: kuo jie skiriasi nuo įprasto (septyni darbai, dešimt paslaugų, viskas užpildyta). */
 const VARIANTAI = {
   pilnas: {},
@@ -55,7 +58,7 @@ export async function paruostiTurini(rusis, vardas = rusis, netvarkingi = false)
   rasyti('data/paslaugos.yml', { sakinys: 'Darbai surašyti ta tvarka, kuria kyla pastatas. Atliekame ir visą statybą, ir atskirus etapus.', sarasas: v.paslaugos ?? PASLAUGOS.slice(0, 10) });
   rasyti('data/apie.yml', v.apie ?? APIE);
   rasyti('data/kontaktai.yml', { ...KONTAKTAI, ...v.kontaktai });
-  rasyti('data/nustatymai.yml', {});
+  rasyti('data/nustatymai.yml', { domenas_iki: DOMENAS_IKI });
   await Promise.all((v.darbai ?? DARBAI).map(async (d, i) => {
     const { etapai, ...laukai } = d;
     const katalogas = path.join(saknis, 'darbai', id(d));

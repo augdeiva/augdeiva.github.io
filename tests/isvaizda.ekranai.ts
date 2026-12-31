@@ -113,9 +113,9 @@ for (const [width, height] of EKRANAI) {
       expect(klaidos).toEqual([]);
     });
     test('būklės puslapis', async ({ page }) => {
-      // Būklės puslapis kreipiasi į „GitHub“; ilgiausi tekstai – kai svetainė nepublikuota
+      // Būklės puslapis kreipiasi į „GitHub“; ilgiausi tekstai – kai svetainė nepublikuota, o domenas nepratęstas
       const klaidos = konsole(page);
-      const { kitos } = await apsimesti(page, busena(0.97), 'talpa');
+      const { kitos } = await apsimesti(page, busena(0.97, { domenas: { vardas: 'augdeiva.lt', iki: '2026-08-21' } }), 'talpa');
       await page.goto('/admin/bukle/');
       await expect(page.locator('[data-isvada]')).toContainText('Svetainė neatnaujinama');
       await page.locator('summary').click();
@@ -191,7 +191,8 @@ test('vieši puslapiai neįrašo slapukų, nenaudoja naršyklės saugyklos ir ne
       duomenuBazes: (await indexedDB.databases()).length, tarnybiniai: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
     }));
     expect.soft(irasai, p).toEqual({ slapukai: '', localStorage: [], sessionStorage: [], duomenuBazes: 0, tarnybiniai: 0 });
-    expect.soft(await page.locator('meta[name="robots"]').getAttribute('content'), p).toBe('noindex');
+    // Paieškoje – visi vieši puslapiai, išskyrus klaidos
+    expect.soft(await page.locator('meta[name="robots"]').count(), p).toBe(p === '/404.html' ? 1 : 0);
   }
   expect(await context.cookies()).toEqual([]);
   expect(isorines).toEqual([]);

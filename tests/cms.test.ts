@@ -45,10 +45,10 @@ test('vietinės bibliotekų kopijos – tų versijų, kurių prašo CMS', () => 
   }
 });
 
-interface Laukas { name: string; label: string; widget: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; fields?: Laukas[] }
+interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; fields?: Laukas[] }
 interface Skiltis { name: string; file?: string; folder?: string; fields: Laukas[] }
 const k = YAML.parse(readFileSync(path.join(ADMIN, 'config.yml'), 'utf8')) as {
-  backend: { repo: string }; site_url: string; collections: [Skiltis]; singletons: Skiltis[];
+  backend: { repo: string }; site_url: string; display_url: string; collections: [Skiltis]; singletons: Skiltis[];
 };
 const laukai = (s: Skiltis): string[] => s.fields.map((l) => l.name);
 /** Laukai, kuriuos skaito kodas: vardai jo schemoje – z.object({ … }). */
@@ -56,7 +56,7 @@ const kode = (failas: string, nuo: string): string => readFileSync(failas, 'utf8
 
 test('/admin laukai – tie, kuriuos skaito svetainė', () => {
   assert.equal(k.backend.repo, REPOZITORIJA.replace('https://github.com/', ''));
-  assert.equal(k.site_url, SVETAINE);
+  assert.deepEqual([k.site_url, k.display_url], [SVETAINE, SVETAINE]);
   const [darbai] = k.collections;
   assert.equal(darbai.folder, 'src/darbai');
   assert.deepEqual(darbai.fields.find((l) => l.name === 'rusys')?.options, RUSYS.map((r) => ({ value: r.id, label: r.vardas })));
@@ -85,7 +85,8 @@ test('„patirtis nuo“ /admin lange priimami tie patys metai, kuriuos supranta
   for (const t of ['2010', '1998', '16', '2010 m.', 'nuo 2010', '20100', '']) assert.equal(new RegExp(sablonas).test(t), arMetai(t), t);
 });
 
-test('kol savo domeno nėra, jo datos neprašoma, o nupirkus – laukas privalo atsirasti', () => {
-  const nustatymai = k.singletons.find((s) => s.name === 'nustatymai') as Skiltis;
-  assert.equal(laukai(nustatymai).includes('domenas_iki'), domenoVardas(SVETAINE) !== null, 'CLAUDE.md, „Kai bus prijungtas domenas“');
+test('domeno apmokėjimo data: laukas yra, datos pavidalas – tas, kurį supranta svetainė, užuominoje – tikrasis domenas', () => {
+  const l = k.singletons.find((s) => s.name === 'nustatymai')?.fields.find((x) => x.name === 'domenas_iki');
+  assert.deepEqual([l?.label, l?.widget, l?.type, l?.format], ['Domenas apmokėtas iki', 'datetime', 'date', 'YYYY-MM-DD']);
+  assert.ok(l?.hint?.includes(` ${domenoVardas(SVETAINE)}.`), 'CLAUDE.md, „Svetainės adresas ir domenas“');
 });

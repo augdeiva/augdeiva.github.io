@@ -18,8 +18,8 @@ backend:
     updateMedia: 'Pakeistas failo aprašas: {{path}}'
     deleteMedia: 'Ištrintas failas: {{path}}'
 
-site_url: https://augdeiva.github.io
-display_url: https://augdeiva.github.io
+site_url: https://augdeiva.lt
+display_url: https://augdeiva.lt
 logo:
   src: /favicon.svg
 show_preview_links: false
@@ -191,3 +191,4 @@ singletons:
     file: src/data/nustatymai.yml
     fields:
       - { name: aprasas, label: Aprašymas paieškos sistemoms, widget: text, required: false, hint: "Nebūtina. Vienas ar du sakiniai, kuriuos „Google“ gali rodyti po svetainės pavadinimu. Palikus tuščią, imamas pradžios puslapio sakinys." }
+      - { name: domenas_iki, label: Domenas apmokėtas iki, widget: datetime, type: date, format: YYYY-MM-DD, hint: "Data, iki kurios „Getspace“ apmokėtas domenas augdeiva.lt. Sąskaita ateina kiekvieną rugpjūtį – ją apmokėję įrašykite naują datą." }

@@ -1,9 +1,12 @@
 /* Svetainės būklės puslapis, talpos rodiklis ir įkėlimo kontrolė administravimo lange. Būklės duomenys ir
    „GitHub“ atsakymai – pakeisti (cms.ts), į tinklą nesikreipiama. */
 import { expect, test, type Page } from '@playwright/test';
+import { ilgaData, siandienLietuvoje } from '../src/lib/datos.ts';
 import { NEPUBLIKUOTA, apsimesti, atidarytiCms, busena, prisijungimoLangas, prisijungti } from './cms.ts';
 
 const eilute = (page: Page, id: string) => page.locator(`[data-eilute="${id}"] [data-sakinys]`);
+/** Diena po tiek dienų nuo šiandien: būklės puslapis skaičiuoja nuo tikros dienos. */
+const poDienu = (n: number): string => new Date(Date.parse(siandienLietuvoje()) + n * 86_400_000).toISOString().slice(0, 10);
 
 test.describe('būklės puslapis', () => {
   test('viskas gerai', async ({ page }) => {
@@ -18,7 +21,7 @@ test.describe('būklės puslapis', () => {
     await expect(page.locator('[data-dydis="nuotraukos"]')).toHaveText('121 MB');
     await expect(page.locator('[data-kiekis="nuotraukos"]')).toHaveText('312 nuotraukų, 78 darbai');
     await expect(eilute(page, 'publikavimas')).toHaveText('Paskutinis išsaugojimas publikuotas. Lankytojai mato 2026 m. liepos 27 d. 09:12 versiją.');
-    await expect(page.locator('[data-eilute]'), 'savo domeno dar nėra – nėra ir jo eilutės').toHaveCount(1);
+    await expect(eilute(page, 'domenas')).toHaveText('augdeiva.lt apmokėtas iki 2099 m. gruodžio 29 d.');
     await expect(page.locator('.bukle__techninis')).not.toHaveAttribute('open');
     await page.locator('summary').click();
     await expect(page.locator('[data-saugykla]')).toHaveText('42 MB');
@@ -42,6 +45,21 @@ test.describe('būklės puslapis', () => {
       await page.goto('/admin/bukle/');
       await expect(page.locator('[data-isvada]')).toHaveText(isvada);
       await expect(page.locator('[data-talpos-busena]')).toHaveText(talpa);
+    });
+  }
+
+  for (const [dienu, isvada, sakinys, lygis] of [
+    [60, 'Reikia dėmesio: artėja domeno pratęsimas.', 'augdeiva.lt apmokėtas iki {data} Liko 60 dienų – pratęskite ir pataisykite datą „Svetainės nustatymuose“.', 'demesio'],
+    [-1, 'Reikia dėmesio: baigiasi arba jau baigėsi domeno galiojimas.', 'augdeiva.lt buvo apmokėtas iki {data} Pratęskite domeną ir pataisykite datą „Svetainės nustatymuose“.', 'klaida'],
+    [null, 'Reikia dėmesio: artėja domeno pratęsimas.', 'Nežinoma, iki kada apmokėtas augdeiva.lt – įrašykite datą „Svetainės nustatymuose“.', 'demesio'],
+  ] as const) {
+    test(`domenas: liko dienų – ${dienu ?? 'nežinoma'}`, async ({ page }) => {
+      const iki = dienu === null ? null : poDienu(dienu);
+      await apsimesti(page, busena(0.13, { domenas: { vardas: 'augdeiva.lt', iki } }));
+      await page.goto('/admin/bukle/');
+      await expect(page.locator('[data-isvada]')).toHaveText(isvada);
+      await expect(eilute(page, 'domenas')).toHaveText(sakinys.replace('{data}', iki ? ilgaData(iki) : ''));
+      await expect(page.locator('[data-eilute="domenas"]')).toHaveAttribute('data-lygis', lygis);
     });
   }
 
@@ -78,6 +96,7 @@ test.describe('būklės puslapis', () => {
     await expect(page.locator('[data-talpos-klaida]')).toBeVisible();
     await expect(page.locator('[data-talpos-duomenys]')).toBeHidden();
     await expect(eilute(page, 'publikavimas')).toHaveText('Paskutinis išsaugojimas publikuotas.');
+    await expect(eilute(page, 'domenas')).toHaveText('Nepavyko patikrinti, bandykite vėliau.');
   });
 
   test.describe('be „JavaScript“', () => {
@@ -169,6 +188,12 @@ test.describe('administravimo langas', () => {
     });
   }
 
+  test('rodiklis: domenas baigiasi', async ({ page }) => {
+    await apsimesti(page, busena(0.13, { domenas: { vardas: 'augdeiva.lt', iki: poDienu(10) } }));
+    await atidarytiCms(page);
+    await expect(rodiklis(page)).toHaveText('✕Talpa 13 % – pratęskite domeną');
+    await expect(rodiklis(page)).toHaveAttribute('data-lygis', 'klaida');
+  });
 });
 
 async function naujasDarbas(page: Page, vardas = 'Bandomasis ąžuolų gatvės namas'): Promise<void> {
