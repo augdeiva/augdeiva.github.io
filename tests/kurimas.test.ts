@@ -1,0 +1,224 @@
+/* Ar svetainė susikuria su įprastu, nepilnu, klaidingu ir tuščiu turiniu, ir kas tada rodoma */
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { promisify } from 'node:util';
+import sharp from 'sharp';
+import type { Rusis } from './bandomasis-turinys.mjs';
+import { kurti as kurtiSvetaine } from './kurti.mjs';
+import { DARBAI, ILGAS, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
+
+sharp.cache(false);
+
+interface Sukurta { isvestis: string; dist: string; html: string[]; puslapis: (k: string) => string }
+async function kurti(rusis: Rusis, netvarkingi = false, kita: Record<string, string> = {}, vardas: string = rusis): Promise<Sukurta> {
+  const { isvestis } = await kurtiSvetaine(rusis, `kurimas-${vardas}`, netvarkingi, kita);
+  const dist = `.bandymai/kurimas-${vardas}`;
+  await promisify(execFile)(process.execPath, ['scripts/tikrinti-nuorodas.mjs', dist], { env: { ...process.env, ...kita } });
+  const html = readdirSync(dist, { recursive: true }).map(String).filter((x) => x.endsWith('.html') && x !== path.join('admin', 'index.html'));
+  for (const f of html) {
+    const h = readFileSync(path.join(dist, f), 'utf8');
+    // Jokių sulūžusių paveikslėlių ir jokio neapdoroto turinio
+    assert.doesNotMatch(h, /undefined|\[object|NaN|src=""|href=""/, f);
+    // Kol adresas laikinas, neindeksuojamas nė vienas puslapis
+    if (!kita['AD_ADRESAS']) assert.match(h, /<meta name="robots" content="noindex">/, f);
+  }
+  return { isvestis, dist, html, puslapis: (k) => readFileSync(`${dist}/${k.endsWith('.html') ? k : `${k}index.html`}`, 'utf8') };
+}
+const beTarpu = (t: string): string => t.replaceAll('\u00a0', ' ').replaceAll('&quot;', '"');
+/** Vieno elemento, kurio pradžia atitinka, HTML iki jo pabaigos žymos (vidinių tokių pat nėra). */
+const dalis = (html: string, zyma: string, atributai: string): string => new RegExp(`<${zyma}[^>]*${atributai}[^>]*>[\\s\\S]*?</${zyma}>`).exec(html)?.[0] ?? '';
+const tekstas = (h: string): string => beTarpu(h.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const skyriai = (html: string): string[] => [...html.matchAll(/<section class="[^"]*" id="([^"]+)"/g)].map((m) => m[1] ?? '');
+/** Šviesios žalsvos juostos: jų turi būti lygiai viena arba, kai nėra kam, nė vienos. */
+const sviesus = (html: string): string[] => [...html.matchAll(/<section class="[^"]*skyrius--atspalvis[^"]*" id="([^"]+)"/g)].map((m) => m[1] ?? '');
+const punktai = (d: string): string[] => [...d.matchAll(/<a [^>]*>([^<>]+)<\/a>/g)].map((m) => m[1] ?? '');
+const meniu = (html: string): string[] => punktai(dalis(html, 'nav', 'class="meniu"'));
+const faktai = (html: string): string[] => [...dalis(html, 'ul', 'class="virsus__faktai"').matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map((m) => beTarpu(m[1] ?? ''));
+const virsaus = (html: string): string => html.slice(html.indexOf('<section class="virsus'), html.indexOf('</section>'));
+const mygtukai = (h: string): string[] => [...h.matchAll(/<a class="mygtukas[^"]*" href="([^"]+)"/g)].map((m) => m[1] ?? '');
+const korteles = (html: string): string[] => [...html.matchAll(/<li class="darbas"[^>]*>\s*<a href="\/darbai\/([^/]+)\/"/g)].map((m) => m[1] ?? '');
+const aprasymas = (html: string): string => /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
+
+test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai', async () => {
+  const { isvestis, dist, puslapis } = await kurti('pilnas', true);
+  const pradzia = puslapis('');
+  assert.deepEqual(skyriai(pradzia), ['paslaugos', 'darbai', 'apie', 'kontaktai']);
+  assert.deepEqual(sviesus(pradzia), ['darbai']);
+  assert.deepEqual(meniu(pradzia), ['Paslaugos', 'Darbai', 'Apie mus', 'Kontaktai']);
+  assert.match(pradzia, /<title>Augdeiva – statybos darbai nuo pamatų iki raktų, Kauno r\.<\/title>/);
+  assert.match(beTarpu(pradzia), /<h1>Statome nuo pamatų <em>iki raktų<\/em><\/h1>/);
+  // Viršuje – naujausias darbas su užrašu ir nuoroda, po juo – faktų juosta
+  assert.match(pradzia, /<section class="virsus">/);
+  assert.match(beTarpu(dalis(pradzia, 'figcaption', '')), new RegExp(`<a href="/darbai/${id(DARBAI[0]!)}/">Pavyzdys: vienbutis namas, Kauno r\\.</a>`));
+  assert.deepEqual(faktai(pradzia), ['Kauno r.', 'Dirbame visoje Lietuvoje', '16 metų patirtis']);
+  assert.deepEqual(mygtukai(virsaus(pradzia)), ['tel:+37060000001', '#darbai']);
+  assert.deepEqual(korteles(pradzia), DARBAI.slice(0, 6).map(id), 'pradžioje – šeši naujausi');
+  assert.match(pradzia, /href="\/darbai\/">Visi darbai<\/a>/);
+  assert.equal([...pradzia.matchAll(/class="paslauga__nr"[^>]*>(\d\d)</g)].map((m) => m[1]).join(' '), '01 02 03 04 05 06 07 08 09 10');
+
+  const visi = puslapis('darbai/');
+  assert.deepEqual(korteles(visi), [
+    ...DARBAI.map(id), '2023-05-09-pasukta', '2023-05-08-stacios', '2023-05-07-placios', '2023-05-06-maza', '2023-05-05-dalis-sugadinta', '2023-05-01-be-datos', 'be-datos-visai',
+  ], 'naujausi pirmi; be pavadinimo, be nuotraukų ir sugadinti – praleisti');
+  assert.deepEqual([...visi.matchAll(/data-rusis="([^"]*)"/g)].map((m) => m[1]), ['', 'pamatai', 'betonavimas', 'perdangos', 'muras', 'stogai', 'fasadai'], 'tik esamos rūšys');
+  assert.match(visi, /<div class="atranka js-only"/);
+  assert.match(visi, /data-rusys="pamatai muras stogai"/);
+  assert.equal(aprasymas(visi), 'Atlikti objektai: pamatai, betonavimas, perdangos, mūras, stogai, fasadai. Kauno r.');
+  assert.deepEqual(skyriai(visi), ['kontaktai'], 'paskambinti galima ir iš darbų puslapio');
+  assert.match(puslapis('404.html'), /href="\/darbai\/">Darbai<\/a>/);
+
+  for (const x of [
+    '2023-05-04-be-pavadinimo: nėra pavadinimo', '2023-05-03-be-nuotrauku: nėra nė vienos tinkamos nuotraukos', '2023-05-02-sugadintas: nėra nė vienos',
+    'dalis-sugadinta/nukirsta.jpg: nuotraukos nepavyko perskaityti', 'dalis-sugadinta/nera.webp: nerastas nuotraukos failas', 'nežinoma darbų rūšis „tokios-nera“',
+    '2023-04-01-ne-yaml/index.yml nepavyko perskaityti', '2023-03-01-tuscias-katalogas: nėra failo index.yml', 'be-datos-visai: netinkama data „vakar“',
+  ]) assert.ok(isvestis.includes(x), x);
+
+  const darbas = puslapis(`darbai/${id(DARBAI[0]!)}/`);
+  const skydas = dalis(darbas, 'aside', 'class="faktai"');
+  assert.match(tekstas(skydas), /^Vieta Kauno r\. Metai 2026 Atlikti darbai Pamatai Mūras Stogai Bandomasis aprašas: .+ danga\. Darbai atlikti nuo pamatų iki stogo\. Skambinti \+370 600 00001 Rašyti el\. laišką$/);
+  assert.deepEqual(mygtukai(skydas), ['tel:+37060000001', `mailto:pavyzdys@example.com?subject=${encodeURIComponent('Dėl statybos: Pavyzdys: vienbutis namas')}`]);
+  assert.equal([...darbas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 4);
+  assert.match(darbas, /href="\/darbai\/">← Visi darbai<\/a>/);
+  assert.doesNotMatch(darbas, /Kiti darbai/);
+  assert.match(darbas, /<meta property="og:image" content="https:\/\/augdeiva\.github\.io\/nuotraukos\/[0-9a-f]+-bendrinimui\.jpg"/);
+  // Iš dalies sugadintas: lieka viena tinkama nuotrauka ir žinoma rūšis; vietos nėra – nėra ir jos eilutės
+  const sugadintas = puslapis('darbai/2023-05-05-dalis-sugadinta/');
+  assert.equal([...sugadintas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 1);
+  assert.match(tekstas(dalis(sugadintas, 'aside', 'class="faktai"')), /^Metai 2023 Atlikti darbai Mūras Skambinti/);
+  // Be vietos ir be datos – kortelėje nėra ir baltos lentelės
+  assert.equal([...visi.matchAll(/class="darbas__vieta"/g)].length, 7 + 6, 'be lentelės – tik darbas be vietos ir metų');
+
+  // Publikuojamose nuotraukose nėra nei pasukimo žymų, nei fotografavimo vietos
+  const failai = readdirSync(`${dist}/nuotraukos`);
+  assert.ok(failai.length > 80, String(failai.length));
+  for (const f of failai) {
+    const m = await sharp(`${dist}/nuotraukos/${f}`).metadata();
+    assert.deepEqual([m.exif, m.xmp, m.iptc, m.orientation], [undefined, undefined, undefined, undefined], f);
+    assert.ok(Math.max(m.width, m.height) <= 1600, f);
+  }
+  const pasukta = /<img[^>]*Bandomoji pasukta nuotrauka, 1 nuotrauka[^>]*>/.exec(puslapis('darbai/2023-05-09-pasukta/'))?.[0] ?? '';
+  assert.match(pasukta, /width="1200" height="1600"/);
+
+  const busena = JSON.parse(readFileSync(`${dist}/admin/busena.json`, 'utf8')) as { kiekiai: object; dydziai: { nuotraukos: number }; domenas: unknown };
+  assert.deepEqual(busena.kiekiai, { darbai: 14, nuotraukos: DARBAI.reduce((s, d) => s + d.etapai.length, 0) + 2 + 2 + 2 + 1 + 1 + 1 + 1 });
+  assert.ok(busena.dydziai.nuotraukos > 100_000);
+  assert.equal(busena.domenas, null);
+});
+
+test('neužpildyta nieko: svetainė susikuria, tuščių skyrių, mygtukų ir meniu punktų nėra', async () => {
+  const { puslapis, dist } = await kurti('tuscias');
+  const pradzia = puslapis('');
+  assert.deepEqual([skyriai(pradzia), meniu(pradzia)], [[], []]);
+  assert.match(pradzia, /<h1>Augdeiva<\/h1>/);
+  assert.match(pradzia, /virsus--be-zenklo/);
+  assert.doesNotMatch(pradzia, /Skambinti|tel:|mailto:|virsus__faktai|<figure|Tik antraštė|Sakinys be eilučių/);
+  assert.match(tekstas(dalis(pradzia, 'footer', '')), /^© 2026 Augdeiva Privatumas$/);
+  assert.match(puslapis('darbai/'), /<p class="tuscia">/);
+  assert.doesNotMatch(puslapis('privatumas/'), /Klausimai/);
+  assert.equal(existsSync(`${dist}/nuotraukos`), false);
+});
+
+test('darbų dar nėra – taip svetainė paleidžiama', async () => {
+  const { puslapis, dist } = await kurti('be-darbu');
+  const pradzia = puslapis('');
+  assert.deepEqual(skyriai(pradzia), ['paslaugos', 'apie', 'kontaktai']);
+  assert.deepEqual(sviesus(pradzia), ['apie'], 'šviesi juosta pereina „Apie mus“');
+  assert.deepEqual(meniu(pradzia), ['Paslaugos', 'Apie mus', 'Kontaktai']);
+  assert.match(pradzia, /<section class="virsus virsus--be-nuotraukos">/);
+  assert.deepEqual(faktai(pradzia), ['Kauno r.', 'Dirbame visoje Lietuvoje', '16 metų patirtis']);
+  assert.deepEqual(mygtukai(virsaus(pradzia)), ['tel:+37060000001', 'mailto:pavyzdys@example.com']);
+  assert.doesNotMatch(pradzia, /Žiūrėti darbus|Atlikti objektai|<figure/);
+  const blokas = tekstas(dalis(pradzia, 'section', 'id="kontaktai"'));
+  assert.match(blokas, /^Paskambinkite – aptarsime jūsų statybą \+370 600 00001 Vardenis Pavardenis, vadovas Skambinti Rašyti el\. laišką El\. paštas pavyzdys@example\.com Kur dirbame Kauno r\. ir visa Lietuva Įmonė MB „Pavyzdys“ Įmonės kodas 000000000 PVM mokėtojo kodas LT000000000000$/);
+  assert.match(tekstas(dalis(pradzia, 'footer', '')), /^© 2026 MB „Pavyzdys“ Buveinė: Bandomoji g\. 1, Kauno r\. sav\., LT-00000 Privatumas$/);
+  assert.equal(pradzia.match(/Bandomoji g\./g), null, 'numeris prie gatvės nelaužomas');
+  assert.equal(beTarpu(pradzia).split('Bandomoji g. 1').length - 1, 1, 'buveinė – tik poraštėje');
+  const darbai = puslapis('darbai/');
+  assert.match(tekstas(darbai), /Atliktų objektų nuotraukos bus įkeltos netrukus\./);
+  assert.match(darbai, /id="kontaktai"/);
+  // Į tuščią darbų puslapį niekas neveda, bet adresu jis pasiekiamas
+  for (const k of ['', 'darbai/', 'privatumas/', '404.html']) assert.doesNotMatch(puslapis(k), /href="\/darbai\/"/, k);
+  assert.notEqual(aprasymas(darbai), aprasymas(pradzia));
+  // Laikinas adresas: svetainės žemėlapio nėra, o robots.txt draudžia indeksuoti
+  assert.deepEqual(readdirSync(dist).filter((f) => f.startsWith('sitemap')), []);
+  assert.match(readFileSync(`${dist}/robots.txt`, 'utf8'), /^User-agent: \*\nDisallow: \/$/m);
+  assert.doesNotMatch(pradzia, /rel="canonical"|og:url/);
+});
+
+test('prijungus domeną, indeksavimas įsijungia savaime', async () => {
+  const { puslapis, dist, html } = await kurti('be-darbu', false, { AD_ADRESAS: 'https://pavyzdys.lt' }, 'domenas');
+  const uzdaryti = html.filter((f) => /<meta name="robots" content="noindex">/.test(readFileSync(path.join(dist, f), 'utf8'))).map((f) => f.replaceAll(path.sep, '/')).sort();
+  assert.deepEqual(uzdaryti, ['404.html', 'admin/bukle/index.html', 'darbai/index.html'], 'neindeksuojama tik tai, ko paieškoje nereikia niekada');
+  assert.deepEqual([...readFileSync(`${dist}/sitemap-0.xml`, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), ['https://pavyzdys.lt/', 'https://pavyzdys.lt/privatumas/']);
+  assert.match(readFileSync(`${dist}/robots.txt`, 'utf8'), /Allow: \/\n\nSitemap: https:\/\/pavyzdys\.lt\/sitemap-index\.xml/);
+  assert.match(puslapis(''), /<link rel="canonical" href="https:\/\/pavyzdys\.lt\/">/);
+  assert.match(puslapis('admin/bukle/'), /data-eilute="domenas"/);
+});
+
+test('vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ nėra', async () => {
+  const { puslapis } = await kurti('vienas');
+  const pradzia = puslapis('');
+  assert.deepEqual(skyriai(pradzia), ['paslaugos', 'apie', 'kontaktai']);
+  assert.deepEqual(sviesus(pradzia), ['apie']);
+  assert.deepEqual(meniu(pradzia), ['Paslaugos', 'Darbai', 'Apie mus', 'Kontaktai']);
+  assert.match(pradzia, new RegExp(`<figcaption><a href="/darbai/${id(DARBAI[0]!)}/">`));
+  assert.deepEqual(mygtukai(virsaus(pradzia)), ['tel:+37060000001', 'mailto:pavyzdys@example.com'], 'skyriaus nėra – nėra ir mygtuko „Žiūrėti darbus“');
+  const darbai = puslapis('darbai/');
+  assert.deepEqual(korteles(darbai), [id(DARBAI[0]!)]);
+  assert.doesNotMatch(darbai, /data-rusis/);
+});
+
+test('trys darbai: viršuje – pasirinktas, „Visi darbai“ nereikia', async () => {
+  const { puslapis } = await kurti('trys');
+  const pradzia = puslapis('');
+  assert.match(pradzia, new RegExp(`<figcaption><a href="/darbai/${id(DARBAI[2]!)}/">`));
+  assert.deepEqual(korteles(pradzia), DARBAI.slice(0, 3).map(id));
+  assert.doesNotMatch(pradzia, />Visi darbai</);
+  assert.equal([...pradzia.matchAll(/class="paslauga"/g)].length, 6);
+});
+
+test('visi darbai vienos rūšies, pasirinktas viršuje – ištrintas, o paslaugų ir „Apie mus“ nėra', async () => {
+  const { puslapis, isvestis } = await kurti('vienos-rusies');
+  const pradzia = puslapis('');
+  assert.match(isvestis, /viršui pasirinkto darbo „2020-01-01-istrintas“ nėra/);
+  assert.match(pradzia, /<figcaption><a href="\/darbai\/2025-05-30-/, 'vietoje jo – naujausias');
+  assert.deepEqual(skyriai(pradzia), ['darbai', 'kontaktai']);
+  assert.deepEqual(meniu(pradzia), ['Darbai', 'Kontaktai']);
+  assert.doesNotMatch(puslapis('darbai/'), /data-rusis|class="atranka/);
+});
+
+test('darbas be vietos, aprašo ir rūšių; kontaktuose nėra telefono; faktų nėra', async () => {
+  const { puslapis } = await kurti('be-kontaktu');
+  const pradzia = puslapis('');
+  assert.match(beTarpu(dalis(pradzia, 'figcaption', '')), />Pavyzdys: rūsys<\/a>/, 'be kablelio gale');
+  assert.doesNotMatch(pradzia, /virsus__faktai|tel:|Skambinti|Buveinė/);
+  assert.deepEqual(mygtukai(virsaus(pradzia)), ['mailto:pavyzdys@example.com']);
+  assert.match(tekstas(dalis(pradzia, 'section', 'id="kontaktai"')), /^Parašykite – aptarsime jūsų statybą Vardenis/);
+  assert.equal(tekstas(dalis(puslapis(`darbai/${id(TRUMPAS)}/`), 'aside', 'class="faktai"')), 'Metai 2026 Rašyti el. laišką');
+});
+
+test('ilgiausi tekstai: visos rūšys, ilga vieta', async () => {
+  const { puslapis } = await kurti('ilgas');
+  assert.equal([...puslapis(`darbai/${id(ILGAS)}/`).matchAll(/<ul class="zymos">[\s\S]*?<\/ul>/g)][0]?.[0].split('<li').length, 11);
+  assert.equal([...puslapis('darbai/').matchAll(/data-rusis="[^"]+"/g)].length, 10);
+});
+
+test('faktai: vienas; nė vieno; netinkami metai laikomi neįrašytais', async () => {
+  const vienas = await kurti('vienas-faktas');
+  assert.deepEqual(faktai(vienas.puslapis('')), ['16 metų patirtis']);
+  const beFaktu = await kurti('be-faktu');
+  assert.match(beFaktu.isvestis, /„patirtis nuo“ turi būti metai, o įrašyta „nuo 2010 metų“/);
+  assert.doesNotMatch(beFaktu.puslapis(''), /virsus__faktai|patirtis/);
+  assert.match(beFaktu.puslapis(''), /virsus--be-nuotraukos virsus--be-zenklo/);
+});
+
+test('metų sandūra: patirtis ir poraštės metai', async () => {
+  for (const [data, laukiama, metai] of [['2026-12-31', '16 metų patirtis', '2026'], ['2027-01-01', '17 metų patirtis', '2027']] as const) {
+    const h = (await kurti('vienas-faktas', false, { AD_DATA: data }, `data-${metai}`)).puslapis('');
+    assert.deepEqual(faktai(h), [laukiama]);
+    assert.match(h, new RegExp(`© <span data-metai>${metai}</span>`));
+  }
+});
