@@ -116,7 +116,7 @@ singletons:
     file: src/data/pradzia.yml
     fields:
       - { name: sukis, label: Šūkis, widget: string, required: false, hint: "Didžiausias užrašas puslapio viršuje. Trumpai – 2–4 žodžiai. Kitus šios skilties laukus galima palikti tuščius – tušti svetainėje nerodomi." }
-      - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma iškart po šūkiu, kita spalva. Kartu su šūkiu turi skaitytis kaip vienas sakinys." }
+      - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma atskira eilute iškart po šūkio. Kartu su šūkiu turi skaitytis kaip vienas sakinys." }
       - { name: ivadas, label: Sakinys po šūkiu, widget: text, required: false, hint: "Vienas sakinys – ką statote ir kam." }
       - { name: vietove, label: Vietovė, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Kauno r. Rodoma puslapio viršuje: kol darbų nėra – namo piešinyje, vėliau – juostoje po nuotrauka." }
       - { name: apreptis, label: Kur dirbate, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Dirbame visoje Lietuvoje. Rodoma ten pat, po vietovės." }

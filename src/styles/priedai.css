@@ -91,3 +91,15 @@ html:has(.perziura[open]) { overflow: hidden; }
   .vieta__eilute { grid-template-columns: minmax(0, 1fr) auto; }
   .vieta__eilute .vieta__kiekis { grid-column: 1 / -1; font-size: .9375rem; }
 }
+
+/* „Apie mus": kompiuteryje antraštė kairėje, tekstas dešinėje (kaip „Ką statome"), vertybės – trys greta po tekstu.
+   Etalone tekstas ir vertybės stovėjo greta; su tikru užsakovo tekstu (šešios pastraipos) šalia vertybių likdavo tuščia vieta. */
+.vertybe { align-content: start; }  /* skirtingo ilgio sakiniai: tarpas tarp pavadinimo ir sakinio lieka vienodas */
+@media (min-width: 62rem) {
+  .apie { grid-template-columns: minmax(0, 1fr); row-gap: 2.75rem; }
+  .apie__tekstas { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); column-gap: 3.5rem; row-gap: 0; max-width: none; }
+  .apie__tekstas h2 { grid-column: 1; grid-row: 1 / span 40; }  /* antraštė – per visą teksto aukštį; tuščios eilutės vietos neužima */
+  .apie__tekstas p { grid-column: 2; max-width: 38rem; margin-bottom: 1rem; }
+  .apie__tekstas p:last-child { margin-bottom: 0; }
+  .apie .vertybes { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2.5rem; }
+}
