@@ -67,7 +67,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 ## Išvaizda
 
 - `src/styles/augdeiva.css` – dizaino etalono kopija, jos nekeisti. Papildymai – `priedai.css`, tais pačiais kintamaisiais.
-- Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px: niekas neišlenda, antraščių žodžiai nelaužomi, telefono numeris vienoje eilutėje, liečiami valdikliai – ne mažesni kaip 44 px.
+- Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px: niekas neišlenda, antraščių žodžiai nelaužomi, telefono numeris vienoje eilutėje, liečiami valdikliai, tarp jų ir nuorodos sakinyje, – ne mažesni kaip 44 px.
 - Viršus: darbas, pasirinktas per `/admin`, kitaip naujausias (`virsausDarbas`). Darbų nėra – vietoj nuotraukos faktai sudėti į namo ženklą; nėra nei darbų, nei faktų – ženklo nėra, tekstas per visą plotį (`virsus--be-zenklo`).
 - Pradžioje – 6 naujausi darbai (`KIEK`), „Visi darbai“ – tik kai jų daugiau. Vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra, o vietoj „Žiūrėti darbus“ – „Rašyti el. laišką“.
 - Skyrių fonai kaitaliojasi: nesant darbų skyriaus, atspalvį gauna „Apie mus“.
@@ -83,7 +83,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - `npm test` vykdomas ir „Actions“ prieš kiekvieną publikavimą: nepraėjus – nepublikuojama. Todėl testai negali priklausyti nuo to, ką galima pakeisti per `/admin` (`src/darbai`, `src/data`), nuo šios dienos ir nuo tinklo. Turinį imti iš `tests/bandomasis-turinys.mjs`.
 - Jei po kodo pakeitimo testai nepraėjo, stovi ir užsakovo publikavimas – taisyti iškart.
 - „Actions“ aplinka skiriasi nuo kompiuterio (`GITHUB_ACTIONS`, `CI`, „Linux“). Prieš siunčiant pakeistus testus paleisti ir `GITHUB_ACTIONS=true CI=true npm test`.
-- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`, `/tuscias/`; kiekvieno – pradžia, `darbai/` ir naujausias darbas `darbas/`. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
+- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`; kiekvieno – pradžia, `darbai/` ir naujausias darbas `darbas/`. `/tikras/` – dabartinis turinys iš `src/`: tikrinama tik išvaizda, todėl jį pakeitus per `/admin` testai lieka tie patys. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
 - Kontrastas (tekstas 4,5:1, valdiklių ribos ir fokusas 3:1), antraščių lygiai ir išlindimas už ekrano matuojami visuose puslapiuose (`isvaizda.ekranai.ts`).
 - Bandomasis kūrimas valdomas kintamaisiais `AD_TURINYS` (turinio katalogas), `AD_BANDYMAS` (vardas; rezultatas – `.bandymai/<vardas>`, savas nuotraukų podėlis), `AD_DATA` (kūrimo diena) ir `AD_ADRESAS` (svetainės adresas; numatytasis – tikrasis).
 - Testuose – tik piešiniai ir išgalvoti duomenys, ne tikros nuotraukos ar žmonės.

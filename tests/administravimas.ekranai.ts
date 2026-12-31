@@ -110,3 +110,18 @@ test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis
   expect(await irasyta()).toMatch(/^patirtis_nuo: ['"]?2012['"]?$/m);
   expect(nesuprasta).toEqual([]);
 });
+
+test('svetainės nustatymai: domeno data pakeičiama ir įrašoma taip, kaip ją supranta svetainė', async ({ page }) => {
+  await apsimesti(page, busena(0.13));
+  await atidarytiVietineSaugykla(page, { 'src/data/nustatymai.yml': 'domenas_iki: 2027-08-21\n' });
+  await page.goto('/admin/#/collections/_singletons/entries/nustatymai');
+  const data = page.locator('[data-key-path="domenas_iki"] input[type="date"]');
+  await expect(data).toHaveValue('2027-08-21');
+  await expect(page.getByText('Domenas apmokėtas iki').first()).toBeVisible();
+  await data.fill('2028-08-20');
+  await page.getByRole('button', { name: 'Save' }).click();
+  const irasyta = async (): Promise<string> => (await vietiniaiFailai(page, 'src/data')).get('nustatymai.yml')?.toString() ?? '';
+  await expect.poll(irasyta).toMatch(/^domenas_iki: ['"]?2028-08-20['"]?$/m);
+  // Neužpildytas aprašymas nei trukdo išsaugoti, nei įrašomas
+  expect(await irasyta()).not.toMatch(/aprasas/);
+});

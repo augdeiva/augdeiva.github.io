@@ -39,6 +39,8 @@ main > section:last-of-type { flex-grow: 1; }
 .faktai > :first-child:not(.sarasas) { margin-top: 1rem; }
 /* Netelpantis į langą skydas limpa apačia (aukštį įrašo src/scripts/skiltis.ts), kad mygtukai visada būtų po ranka */
 @media (min-width: 62rem) { .faktai { top: min(5.5rem, calc(100vh - var(--aukstis, 0px) - 1.5rem)); } }
+/* Nuoroda sakinyje: paspaudžiamas plotas – 44 px kaip visur, o eilučių tarpai nesikeičia (paraštės atima tai, ką prideda užpildas) */
+.tekstas a, .bukle__eilute p a { display: inline-block; max-width: 100%; padding-block: .6rem; margin-block: -.6rem; }
 .tekstas > * { max-width: 40rem; }
 .tekstas > * + * { margin-top: 1rem; }
 

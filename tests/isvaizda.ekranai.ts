@@ -40,10 +40,8 @@ const patikrinti = (page: Page, lieciamas: boolean) => page.evaluate((tikrintiDy
     if (e.parentElement !== document.body && !juosta && !absoliutus(e) && (r.right > t.right + 1 || r.left < t.left - 1)) islenda.push(`iš tėvo: ${vardas(e)}`);
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && !e.querySelector('.virsus__faktai') && !e.matches('.virsus__faktai')) islenda.push(`turinys platesnis: ${vardas(e)} ${e.scrollWidth} > ${e.clientWidth}`);
     if (absoliutus(e) && (r.right > t.right + 1 || r.bottom > t.bottom + 1)) islenda.push(`lentelė už nuotraukos: ${vardas(e)}`);
+    // Ir nuorodos sakinio viduje: WCAG 2.5.8 joms daro išimtį, bet el. pašto adresas tekste – toks pat veiksmas kaip mygtukas
     if (!tikrintiDydi || !e.matches('a, button, input, select, textarea, summary')) continue;
-    // Nuorodoms sakinio viduje dydžio reikalavimas netaikomas (WCAG 2.5.8 išimtis)
-    const eilute = e.closest('p, li, dd, h2, h3');
-    if (e.matches('a:not(.mygtukas)') && eilute && (eilute.textContent ?? '').trim().length > (e.textContent ?? '').trim().length + 3) continue;
     if (r.width < 43.5 || r.height < 43.5) mazi.push(`${vardas(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
   // Greta esančios dalys viena ant kitos neužlipa
@@ -107,6 +105,18 @@ for (const [width, height] of EKRANAI) {
       page.on('request', (r) => { if (!r.url().startsWith(baseURL ?? '') && !/^(?:data|blob):/.test(r.url())) klaidos.push(`išorinė užklausa: ${r.url()}`); });
       for (const p of puslapiai) {
         await page.goto(p);
+        await page.evaluate(() => document.fonts.ready);
+        expect.soft(await patikrinti(page, lieciamas), p).toEqual(TVARKINGA);
+      }
+      expect(klaidos).toEqual([]);
+    });
+    // Tikras turinys keičiasi per /admin, todėl tikrinama tik išvaizda, o darbų puslapiai surandami iš sąrašo
+    test('tikras turinys', async ({ page }) => {
+      const klaidos = konsole(page);
+      await page.goto('/tikras/darbai/');
+      const darbai = await page.locator('.darbas a').evaluateAll((l) => l.map((a) => a.getAttribute('href') ?? ''));
+      for (const p of ['/', '/darbai/', ...darbai, '/privatumas/']) {
+        await page.goto(`/tikras${p}`);
         await page.evaluate(() => document.fonts.ready);
         expect.soft(await patikrinti(page, lieciamas), p).toEqual(TVARKINGA);
       }

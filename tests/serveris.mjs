@@ -1,12 +1,13 @@
 /* Sukuria svetainę su bandomuoju turiniu ir ją paleidžia. Kiti turinio variantai (bandomasis-turinys.mjs) – adresais
    /<variantas>/, /<variantas>/darbai/ ir /<variantas>/darbas/ (naujausias to varianto darbas): nuorodos juose veda į
-   pagrindinę svetainę, o nuotraukų vardai – turinio atspaudai, todėl jas galima sudėti į vieną katalogą. */
+   pagrindinę svetainę, o nuotraukų vardai – turinio atspaudai, todėl jas galima sudėti į vieną katalogą.
+   /tikras/ – dabartinis svetainės turinys (src/): pradžia, privatumas ir visi darbai. */
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, readdirSync } from 'node:fs';
 import { kurti } from './kurti.mjs';
 
 const VARIANTAI = ['be-darbu', 'vienas', 'trys', 'vienos-rusies', 'ilgas', 'dvylika', 'be-kontaktu', 'vienas-faktas', 'ilgi-faktai', 'be-faktu'];
-const [{ aplinka }] = await Promise.all([kurti('pilnas', 'ekranai', process.argv[3] !== 'tvarkingas'), ...VARIANTAI.map((v) => kurti(v, `ekranai-${v}`))]);
+const [{ aplinka }] = await Promise.all([kurti('pilnas', 'ekranai', process.argv[3] !== 'tvarkingas'), kurti('tikras', 'ekranai-tikras'), ...VARIANTAI.map((v) => kurti(v, `ekranai-${v}`))]);
 for (const v of VARIANTAI) {
   const is = `.bandymai/ekranai-${v}`;
   const i = `.bandymai/ekranai/${v}`;
@@ -16,4 +17,6 @@ for (const v of VARIANTAI) {
   if (darbas) cpSync(`${is}/darbai/${darbas}/index.html`, `${i}/darbas/index.html`);
   if (existsSync(`${is}/nuotraukos`)) cpSync(`${is}/nuotraukos`, '.bandymai/ekranai/nuotraukos', { recursive: true });
 }
+for (const k of ['index.html', 'privatumas', 'darbai']) cpSync(`.bandymai/ekranai-tikras/${k}`, `.bandymai/ekranai/tikras/${k}`, { recursive: true });
+if (existsSync('.bandymai/ekranai-tikras/nuotraukos')) cpSync('.bandymai/ekranai-tikras/nuotraukos', '.bandymai/ekranai/nuotraukos', { recursive: true });
 spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'preview', '--port', process.argv[2] ?? '4398'], { env: aplinka, stdio: 'inherit' });

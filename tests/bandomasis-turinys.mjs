@@ -31,11 +31,13 @@ const VARIANTAI = {
   'be-faktu': { darbai: [], pradzia: { vietove: null, apreptis: '', patirtis_nuo: 'nuo 2010 metų' } },
 };
 
-/** @typedef {keyof typeof VARIANTAI | 'tuscias'} Rusis – tuscias: neužpildyta nieko, o keli laukai netinkami
+/** @typedef {keyof typeof VARIANTAI | 'tuscias' | 'tikras'} Rusis – tuscias: neužpildyta nieko, o keli laukai netinkami;
+        tikras: src/ – tik ekranų testams, nes jį keičia užsakovas
     @param {Rusis} rusis
     @param {string} vardas – katalogo vardas, kad vienu metu vykdomi testai vienas kitam netrukdytų
     @param {boolean} netvarkingi – pridėti ir nepilnų bei sugadintų darbų */
 export async function paruostiTurini(rusis, vardas = rusis, netvarkingi = false) {
+  if (rusis === 'tikras') return {};
   const saknis = path.resolve('.bandymai', `turinys-${vardas}`);
   rmSync(saknis, { recursive: true, force: true });
   mkdirSync(path.join(saknis, 'data'), { recursive: true });
