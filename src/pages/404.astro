@@ -1,0 +1,19 @@
+---
+import Maketas from '../layouts/Maketas.astro';
+import { darbai } from '../lib/darbai.ts';
+const yraDarbu = (await darbai()).length > 0;
+---
+<Maketas pavadinimas="Tokio puslapio nėra" neindeksuoti>
+  <section class="skyrius">
+    <div class="ribos">
+      <div class="skyrius__galva">
+        <h1>Tokio puslapio nėra</h1>
+        <p>Gali būti, kad nuoroda pasenusi arba adresas įvestas su klaida.</p>
+      </div>
+      <div class="mygtukai">
+        <a class="mygtukas mygtukas--antras" href="/">Į pradžią</a>
+        {yraDarbu && <a class="mygtukas mygtukas--antras" href="/darbai/">Darbai</a>}
+      </div>
+    </div>
+  </section>
+</Maketas>

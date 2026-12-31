@@ -1,0 +1,13 @@
+---
+import { PAVADINIMAS } from '../lib/adresas.ts';
+import { SIANDIEN } from '../lib/aplinka.ts';
+import { kontaktai } from '../lib/duomenys.ts';
+import { adresas } from '../lib/tekstas.ts';
+const { imone, buveine } = kontaktai();
+---
+<footer class="tamsi poraste">
+  <div class="ribos poraste__eile">
+    <span>© <span data-metai>{SIANDIEN.slice(0, 4)}</span> {imone || PAVADINIMAS}{buveine && <><br />Buveinė: {adresas(buveine)}</>}</span>
+    <a href="/privatumas/">Privatumas</a>
+  </div>
+</footer>

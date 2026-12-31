@@ -1,0 +1,93 @@
+/* Tai, ko dizaino etalone (augdeiva.css) nėra: nuotraukos vietoje prototipo piešinių, būsenos be „JavaScript“, peržiūros
+   langas, privatumo, 404 ir būklės puslapiai. Naudojami tie patys kintamieji. augdeiva.css – etalono kopija, joje nieko
+   nekeisti. */
+
+/* Nuoroda „#kontaktai“ nesustoja po lipnia antrašte */
+html { scroll-padding-top: 5rem; }
+/* Per ilgas žodis laužomas, o ne išlenda už savo stulpelio */
+h1, h2, h3, p, .virsus__faktai li { overflow-wrap: break-word; min-width: 0; }
+html:not(.js) .js-only { display: none; }
+[hidden] { display: none !important; }
+/* Trumpame puslapyje poraštė – ekrano apačioje, o kontaktų blokas išsitempia iki jos: nelieka balto tarpo */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+main { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; }
+main > section:last-of-type { flex-grow: 1; }
+.piktogramos { position: absolute; }
+.nematoma { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.praleisti {
+  position: absolute; left: 1rem; top: -5rem; z-index: 30; padding: .7rem 1.1rem; border-radius: var(--kampas-mygtuko);
+  background: var(--rasalas); color: #fff; font-weight: 700;
+}
+.praleisti:focus { top: .5rem; }
+
+/* ---------- Nuotraukos – vietoje prototipo piešinių (.pies): tas pats santykis, kampai ir fonas ---------- */
+.foto { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--kampas); background: #dfead9; }
+.darbas .foto { transition: filter .2s; }
+.darbas a:hover .foto { filter: brightness(.94); }
+.galerija a { display: block; min-width: 0; }
+.galerija a:first-child .foto { aspect-ratio: 3 / 2; }
+@media (min-width: 48rem) { .galerija a:first-child { grid-column: 1 / -1; } }
+/* Viršuje į darbą veda ir užrašas, ir pati nuotrauka: užrašo nuoroda ištempta per visą rėmelį */
+.virsus__nuotrauka figcaption a { overflow-wrap: anywhere; }
+.virsus__nuotrauka figcaption a::after { content: ""; position: absolute; inset: 0; }
+
+/* Nėra nei darbų, nei faktų: ženklo nėra, tekstas – per visą plotį */
+@media (min-width: 48rem) { .virsus--be-zenklo .virsus__tinklas { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Vienas darbas, privatumas ---------- */
+/* Skydas be sąrašo (nėra nei vietos, nei metų, nei rūšių): aprašas ar mygtukas neprilimpa prie krašto */
+.faktai > :first-child:not(.sarasas) { margin-top: 1rem; }
+/* Netelpantis į langą skydas limpa apačia (aukštį įrašo src/scripts/skiltis.ts), kad mygtukai visada būtų po ranka */
+@media (min-width: 62rem) { .faktai { top: min(5.5rem, calc(100vh - var(--aukstis, 0px) - 1.5rem)); } }
+.tekstas > * { max-width: 40rem; }
+.tekstas > * + * { margin-top: 1rem; }
+
+/* ---------- Nuotraukų peržiūros langas ---------- */
+html:has(.perziura[open]) { overflow: hidden; }
+.perziura { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--rasalas); }
+.perziura[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.perziura::backdrop { background: #0f2318; }
+.perziura .mygtukas { min-height: 2.75rem; padding-block: .5rem; }
+.perziura__virsus { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; }
+.perziura__foto { min-height: 0; padding: 0 1rem; touch-action: pan-y pinch-zoom; }
+.perziura__foto img { width: 100%; height: 100%; object-fit: contain; }
+.perziura__apacia { display: flex; justify-content: center; gap: .75rem; padding: .75rem 1rem 1rem; }
+@media (max-width: 48rem) {
+  .perziura__foto { padding: 0; }
+  .perziura__apacia .mygtukas { flex: 1; }
+}
+/* Gulsčias telefonas: nuotraukai paliekama kuo daugiau vietos */
+@media (max-height: 30rem) { .perziura__virsus, .perziura__apacia { padding-block: .25rem; } }
+
+/* ---------- Svetainės būklė (/admin/bukle/) ---------- */
+.bukle { --klaida: #a3271b; }
+.bukle > * + * { margin-top: 2.5rem; }
+.bukle h2 { margin-bottom: 1rem; font-size: 1.75rem; }
+.bukle__isvada { font-size: 1.25rem; font-weight: 700; }
+.bukle .bukle__isvada { color: inherit; }
+.bukle .bukle__isvada[data-lygis='klaida'], [data-vieta][data-lygis='klaida'] .vieta__busena { color: var(--klaida); }
+.vieta__busena { margin-bottom: .75rem; font-weight: 700; }
+.vieta__juosta { display: flex; gap: 2px; height: 1.75rem; border: 1px solid var(--pilka); border-radius: var(--kampas); overflow: hidden; background: var(--atspalvis); }
+/* Vos užimta dalis lieka matoma */
+.vieta__dalis { flex: none; min-width: 3px; }
+.vieta__dalis--nuotraukos { background: var(--zalia); }
+.vieta__dalis--svetaine { background: var(--ryski); }
+.vieta__viso { margin-top: .75rem; }
+.vieta__eilutes { margin: 1rem 0 0; border-top: 1px solid var(--linija); }
+.vieta__eilute { display: grid; grid-template-columns: 14rem 7rem minmax(0, 1fr); gap: 0 1rem; align-items: baseline; padding: .7rem 0; border-bottom: 1px solid var(--linija); }
+.vieta__eilute dd { margin: 0; font-weight: 700; }
+.vieta__eilute .vieta__kiekis { color: var(--pilka); font-weight: 400; }
+.vieta__zyma { display: inline-block; width: .85em; height: .85em; margin-right: .5rem; }
+.bukle__sarasas { margin: 0; padding: 0; border-top: 1px solid var(--linija); list-style: none; }
+.bukle__eilute { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0 .75rem; padding: .8rem 0; border-bottom: 1px solid var(--linija); }
+.bukle__vardas { line-height: 1.5; }
+.bukle__zenklas { display: grid; place-content: center; width: 2rem; height: 2rem; border: 1px solid var(--linija); border-radius: var(--kampas); color: var(--pilka); font-weight: 700; line-height: 1; }
+[data-lygis='gerai'] > .bukle__zenklas { border-color: var(--zalia); color: var(--zalia); }
+[data-lygis='demesio'] > .bukle__zenklas { border-color: var(--rasalas); background: var(--ryski); color: var(--rasalas); }
+[data-lygis='klaida'] > .bukle__zenklas { border-color: var(--klaida); background: var(--klaida); color: #fff; }
+.bukle__techninis summary { padding: .65rem 0; font-weight: 700; cursor: pointer; }
+.bukle__kada { color: var(--pilka); font-size: .9375rem; }
+@media (max-width: 48rem) {
+  .vieta__eilute { grid-template-columns: minmax(0, 1fr) auto; }
+  .vieta__eilute .vieta__kiekis { grid-column: 1 / -1; font-size: .9375rem; }
+}

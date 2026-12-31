@@ -1,0 +1,20 @@
+---
+/* Visi darbai su rūšių mygtukais. Atsirenka src/scripts/atranka.ts; be „JavaScript“ mygtukų nėra, o darbai matomi visi. */
+import { atrankosRusys } from '../lib/atranka.ts';
+import type { Darbas } from '../lib/darbai.ts';
+import Kortele from './Kortele.astro';
+interface Props { darbai: Darbas[] }
+const { darbai } = Astro.props;
+const rusys = atrankosRusys(darbai);
+---
+{rusys.length > 0 && (
+  <div class="atranka js-only" role="group" aria-label="Rodyti darbus pagal rūšį">
+    <button type="button" aria-pressed="true" data-rusis="">Visi</button>
+    {rusys.map((r) => <button type="button" aria-pressed="false" data-rusis={r.id}>{r.vardas}</button>)}
+  </div>
+)}
+{rusys.length > 0 && <p class="nematoma" aria-live="polite" data-rodoma></p>}
+<ul class="darbai">{darbai.map((d) => <Kortele darbas={d} lygis="h2" />)}</ul>
+<script>
+  import '../scripts/atranka.ts';
+</script>

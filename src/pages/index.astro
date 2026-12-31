@@ -1,0 +1,95 @@
+---
+import Kortele from '../components/Kortele.astro';
+import Nuotrauka from '../components/Nuotrauka.astro';
+import RasytiLaiska from '../components/RasytiLaiska.astro';
+import Telefonas from '../components/Telefonas.astro';
+import Maketas from '../layouts/Maketas.astro';
+import { PAVADINIMAS } from '../lib/adresas.ts';
+import { SIANDIEN, ispeti } from '../lib/aplinka.ts';
+import { virsausDarbas } from '../lib/atranka.ts';
+import { darbai } from '../lib/darbai.ts';
+import { apie, kontaktai, paslaugos, pradzia } from '../lib/duomenys.ts';
+import { patirtis } from '../lib/patirtis.ts';
+import { adresas, pastraipos, tarpai } from '../lib/tekstas.ts';
+
+const visi = await darbai();
+const p = pradzia();
+const k = kontaktai();
+const { sakinys, sarasas } = paslaugos();
+const a = apie();
+const virsus = virsausDarbas(visi, p.darbas);
+if (p.darbas && virsus?.id !== p.darbas) ispeti(`pradžios puslapis: viršui pasirinkto darbo „${p.darbas}“ nėra – rodomas ${virsus ? 'naujausias' : 'ženklas be nuotraukos'}`);
+const metu = patirtis(p.patirtis_nuo, SIANDIEN);
+const yraFaktu = Boolean(p.vietove || p.apreptis || metu);
+/* Tiek darbų telpa pradžioje; mygtukas „Visi darbai“ – tik kai jų yra daugiau */
+const KIEK = 6;
+/* Vienintelis darbas jau rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra */
+const skyriusDarbai = visi.length > 1;
+const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
+---
+<Maketas>
+  <section class:list={['virsus', !virsus && 'virsus--be-nuotraukos', !virsus && !yraFaktu && 'virsus--be-zenklo']}>
+    <div class="ribos virsus__tinklas">
+      <div class="virsus__tekstas">
+        <h1>{tarpai(p.sukis || p.sukis_antra || PAVADINIMAS)}{p.sukis && p.sukis_antra && <>{' '}<em>{tarpai(p.sukis_antra)}</em></>}</h1>
+        {p.ivadas && <p class="ivadas">{tarpai(p.ivadas)}</p>}
+        {(k.skambinti || skyriusDarbai || k.epastas) && (
+          <div class="mygtukai">
+            <Telefonas numeris={k.telefonas} mygtukas="numeris" />
+            {skyriusDarbai ? <a class="mygtukas mygtukas--antras" href="#darbai">Žiūrėti darbus</a> : <RasytiLaiska />}
+          </div>
+        )}
+      </div>
+      {virsus && (
+        <figure class="virsus__nuotrauka">
+          <Nuotrauka nuotrauka={virsus.nuotraukos[0]} alt="" plotis={PLOTIS} didelis skubi />
+          <figcaption><a href={`/darbai/${virsus.id}/`}>{tarpai([virsus.pavadinimas, adresas(virsus.vieta)].filter(Boolean).join(', '))}</a></figcaption>
+        </figure>
+      )}
+      {yraFaktu && (
+        <ul class="virsus__faktai">
+          {p.vietove && <li>{adresas(p.vietove)}</li>}
+          {p.apreptis && <li>{tarpai(p.apreptis)}</li>}
+          {p.patirtis_nuo && <li data-patirtis-nuo={p.patirtis_nuo} hidden={!metu}>{metu}</li>}
+        </ul>
+      )}
+    </div>
+  </section>
+
+  {sarasas.length > 0 && (
+    <section class="skyrius" id="paslaugos">
+      <div class="ribos ribos--paslaugos">
+        <div class="skyrius__galva"><h2>Ką statome</h2>{sakinys && <p>{tarpai(sakinys)}</p>}</div>
+        <ol class="paslaugos">
+          {sarasas.map((x, i) => (
+            <li class="paslauga"><span class="paslauga__nr" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{tarpai(x.pavadinimas)}</h3>{x.sakinys && <p>{tarpai(x.sakinys)}</p>}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  {skyriusDarbai && (
+    <section class="skyrius skyrius--atspalvis" id="darbai">
+      <div class="ribos">
+        <div class="skyrius__galva"><h2>Atlikti objektai</h2></div>
+        <ul class="darbai">{visi.slice(0, KIEK).map((d) => <Kortele darbas={d} lygis="h3" />)}</ul>
+        {visi.length > KIEK && <p class="toliau"><a class="mygtukas mygtukas--antras" href="/darbai/">Visi darbai</a></p>}
+      </div>
+    </section>
+  )}
+
+  {a.yra && (
+    <section class:list={['skyrius', !skyriusDarbai && 'skyrius--atspalvis']} id="apie">
+      <div class="ribos apie">
+        <div class="apie__tekstas">
+          <h2>{tarpai(a.antraste || 'Apie mus')}</h2>
+          {pastraipos(a.tekstas).map((x) => <p>{tarpai(x)}</p>)}
+        </div>
+        {a.vertybes.length > 0 && (
+          <ul class="vertybes">{a.vertybes.map((v) => <li class="vertybe"><h3>{tarpai(v.pavadinimas)}</h3>{v.sakinys && <p>{tarpai(v.sakinys)}</p>}</li>)}</ul>
+        )}
+      </div>
+    </section>
+  )}
+</Maketas>

@@ -1,0 +1,197 @@
+# „Sveltia CMS“ konfigūracija (https://sveltiacms.app/en/docs).
+# Laukai turi sutapti su src/lib/darbai.ts ir src/lib/duomenys.ts.
+# Etiketės ir užuominos – tai, ką mato įmonės vadovas: rašykite aiškiai ir lietuviškai, be techninių žodžių.
+
+backend:
+  name: github
+  repo: augdeiva/augdeiva.github.io
+  branch: main
+  # skip_ci tyčia nenurodyta: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“
+  auth_methods: [token]
+  # Vieno failo skilčių (Kontaktai, Paslaugos…) žinutės. {{collection}} čia netinka: vietoj skilties vardo CMS įrašo
+  # žodį „Failai“ redaktoriaus naršyklės kalba. Darbai turi savo žinutes
+  commit_messages:
+    create: 'Duomenys sukurti: {{slug}}'
+    update: 'Duomenys pakeisti: {{slug}}'
+    delete: 'Duomenys ištrinti: {{slug}}'
+    uploadMedia: 'Įkeltas failas: {{path}}'
+    updateMedia: 'Pakeistas failo aprašas: {{path}}'
+    deleteMedia: 'Ištrintas failas: {{path}}'
+
+site_url: https://augdeiva.github.io
+display_url: https://augdeiva.github.io
+logo:
+  src: /favicon.svg
+show_preview_links: false
+
+# Bendro nuotraukų katalogo nėra: kiekvieno darbo nuotraukos – jo paties kataloge. CMS šį lauką reikalauja nurodyti
+media_folder: src/darbai
+public_folder: ''
+
+media_libraries:
+  # Svetimų nuotraukų bibliotekos ir paveikslėlių kūrimas čia nereikalingi – tik painiotų
+  stock_assets: false
+  image_creation: false
+  default:
+    config:
+      folders: [entry] # nuotraukos – tik šalia savo įrašo
+  all:
+    max_file_size: 15728640 # 15 MB
+    slugify_filename: true
+    transformations:
+      # Telefonu darytos nuotraukos sumažinamos dar naršyklėje; kartu dingsta ir jų metaduomenys (vieta, laikas)
+      raster_image: { format: webp, quality: 80, width: 1600, height: 1600 }
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  timezone: local
+
+# Tuščių laukų į failus nerašo
+output:
+  omit_empty_optional_fields: true
+
+editor:
+  preview: false
+  second_pane: false
+  assistant: false
+
+collections:
+  - name: darbai
+    label: Darbai
+    label_singular: Darbas
+    description: Atlikti objektai su nuotraukomis. Išsaugotas darbas svetainėje atsiranda per kelias minutes.
+    icon: home_work
+    folder: src/darbai
+    # Kiekvienas darbas – savo kataloge kartu su nuotraukomis: ištrynus darbą, ištrinamos ir jos
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: yml
+    format: yaml
+    commit_messages:
+      create: 'Naujas darbas: {{fields.pavadinimas | default(''{{slug}}'')}}'
+      update: 'Darbas pakeistas: {{fields.pavadinimas | default(''{{slug}}'')}}'
+      delete: 'Darbas ištrintas: {{slug}}'
+    identifier_field: pavadinimas
+    # Adresas sudaromas iš datos ir pavadinimo ir vėliau nesikeičia, net pakeitus pavadinimą
+    slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
+    summary: '{{pavadinimas}}'
+    sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
+    fields:
+      - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Trumpai, koks objektas, pvz.: Gyvenamasis namas." }
+      - { name: vieta, label: Vieta, widget: string, required: false, hint: "Miestas ar rajonas, pvz.: Kauno r. Tikslaus kliento adreso nerašykite – jį matytų visi." }
+      - { name: data, label: Pabaigos data, widget: datetime, type: date, format: YYYY-MM-DD, default: '{{now}}', hint: "Kada darbas baigtas. Svetainėje matomi tik metai; naujausi darbai rodomi pirmi. Jei tikslios dienos neprisimenate, tinka bet kuri tų metų diena." }
+      - name: nuotraukos
+        label: Nuotraukos
+        widget: image
+        multiple: true
+        choose_url: false
+        min: 1
+        hint: "Galite pasirinkti kelias iš karto, tiesiai iš telefono. Pirmoji nuotrauka svarbiausia – ji matoma darbų sąraše."
+      - name: rusys
+        label: Atlikti darbai
+        widget: select
+        multiple: true
+        dropdown_threshold: 20 # visos rūšys matomos iškart kaip varnelės, o ne išskleidžiamame sąraše
+        required: false
+        hint: "Pažymėkite viską, ką šiame objekte darėte. Pagal tai svetainės lankytojai atsirenka darbus."
+        options:
+          - { value: pamatai, label: Pamatai }
+          - { value: betonavimas, label: Betonavimas }
+          - { value: perdangos, label: Perdangos }
+          - { value: muras, label: Mūras }
+          - { value: stogai, label: Stogai }
+          - { value: apsiltinimas, label: Apšiltinimas }
+          - { value: fasadai, label: Fasadai }
+          - { value: tinklai, label: Inžineriniai tinklai }
+          - { value: tinkavimas, label: Tinkavimas }
+          - { value: gerbuvis, label: Gerbūvis }
+      - { name: aprasas, label: Aprašas, widget: text, required: false, hint: "Nebūtina. Keli sakiniai: kas pastatyta, iš ko, kas buvo svarbu." }
+
+singletons:
+  - name: pradzia
+    label: Pradžios puslapis
+    icon: home
+    file: src/data/pradzia.yml
+    description: Tai, ką lankytojas pamato pirmiausia. Tušti laukai svetainėje nerodomi.
+    fields:
+      - { name: sukis, label: Šūkis, widget: string, required: false, hint: "Didžiausias užrašas puslapio viršuje. Trumpai – 2–4 žodžiai." }
+      - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma iškart po šūkiu, kita spalva. Kartu su šūkiu turi skaitytis kaip vienas sakinys." }
+      - { name: ivadas, label: Sakinys po šūkiu, widget: text, required: false, hint: "Vienas sakinys – ką statote ir kam." }
+      - { name: vietove, label: Vietovė, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Kauno r. Rodoma puslapio viršuje: kol darbų nėra – namo piešinyje, vėliau – juostoje po nuotrauka." }
+      - { name: apreptis, label: Kur dirbate, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Dirbame visoje Lietuvoje. Rodoma ten pat, po vietovės." }
+      - name: patirtis_nuo
+        label: Patirtis nuo (metai)
+        widget: string
+        required: false
+        pattern: ['^\s*(19|20)\d{2}\s*$', 'Įrašykite tik metus, pvz.: 2010']
+        hint: "Įrašykite metus, nuo kurių dirbate statybose, pvz.: 2010. Kiek metų patirties, svetainė suskaičiuoja pati ir kasmet atnaujina. Rodoma ten pat, po „Kur dirbate“."
+      - name: darbas
+        label: Darbas puslapio viršuje
+        widget: relation
+        collection: darbai
+        value_field: '{{slug}}'
+        display_fields: ['{{pavadinimas}} ({{data}})']
+        search_fields: [pavadinimas]
+        dropdown_threshold: 0
+        required: false
+        hint: "Nebūtina. Kurio darbo nuotrauką rodyti viršuje. Nieko nepasirinkus, rodomas naujausias darbas."
+  - name: paslaugos
+    label: Paslaugos
+    icon: format_list_numbered
+    file: src/data/paslaugos.yml
+    description: Skyrius „Ką statome“. Kol eilučių nėra, jis svetainėje nerodomas.
+    fields:
+      - { name: sakinys, label: Sakinys po antrašte, widget: text, required: false }
+      - name: sarasas
+        label: Paslaugos
+        label_singular: Paslauga
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{pavadinimas}}'
+        hint: "Svetainėje rodomos ta pačia tvarka ir sunumeruojamos. Tvarką galima keisti."
+        fields:
+          - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Pvz.: Pamatai." }
+          - { name: sakinys, label: Sakinys, widget: string, required: false, hint: "Nebūtina. Vienas trumpas sakinys, ką darote." }
+  - name: apie
+    label: Apie mus
+    icon: groups
+    file: src/data/apie.yml
+    description: Kai nėra nei teksto, nei vertybių, skyrius svetainėje nerodomas.
+    fields:
+      - { name: antraste, label: Antraštė, widget: string, required: false }
+      - { name: tekstas, label: Tekstas, widget: text, required: false, hint: "Kad prasidėtų nauja pastraipa, palikite tuščią eilutę." }
+      - name: vertybes
+        label: Vertybės
+        label_singular: Vertybė
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{pavadinimas}}'
+        hint: "Rodomos šalia teksto. Gražiausiai atrodo trys."
+        fields:
+          - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Vienas žodis, pvz.: Kokybė." }
+          - { name: sakinys, label: Sakinys, widget: text, required: false }
+  - name: kontaktai
+    label: Kontaktai ir rekvizitai
+    icon: contacts
+    file: src/data/kontaktai.yml
+    description: Tušti laukai svetainėje nerodomi.
+    fields:
+      - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Galima rašyti ir taip: 0 612 34567, ir taip: +370 612 34567. Šiuo numeriu skambina visi svetainės mygtukai." }
+      - { name: epastas, label: El. paštas, widget: string, required: false }
+      - { name: vardas, label: Vardas ir pavardė, widget: string, required: false }
+      - { name: pareigos, label: Pareigos, widget: string, required: false, hint: "Rodomos po pavardės, pvz.: vadovas." }
+      - { name: kur_dirbame, label: Kur dirbame, widget: string, required: false, hint: "Vietovė, ne tikslus adresas, pvz.: Kauno r. ir visa Lietuva." }
+      - { name: imone, label: Įmonės pavadinimas, widget: string, required: false }
+      - { name: imones_kodas, label: Įmonės kodas, widget: string, required: false }
+      - { name: pvm_kodas, label: PVM mokėtojo kodas, widget: string, required: false }
+      - { name: buveine, label: Buveinės adresas, widget: string, required: false, hint: "Rodomas tik pačioje svetainės apačioje, mažomis raidėmis." }
+  - name: nustatymai
+    label: Svetainės nustatymai
+    icon: settings
+    file: src/data/nustatymai.yml
+    fields:
+      - { name: aprasas, label: Aprašymas paieškos sistemoms, widget: text, required: false, hint: "Nebūtina. Vienas ar du sakiniai, kuriuos „Google“ gali rodyti po svetainės pavadinimu. Palikus tuščią, imamas pradžios puslapio sakinys." }

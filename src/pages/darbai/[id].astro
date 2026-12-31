@@ -1,0 +1,59 @@
+---
+import Nuotrauka from '../../components/Nuotrauka.astro';
+import Perziura from '../../components/Perziura.astro';
+import RasytiLaiska from '../../components/RasytiLaiska.astro';
+import Telefonas from '../../components/Telefonas.astro';
+import Zymos from '../../components/Zymos.astro';
+import Maketas from '../../layouts/Maketas.astro';
+import { darbai, type Darbas } from '../../lib/darbai.ts';
+import { kontaktai } from '../../lib/duomenys.ts';
+import { bendrinimui, didele } from '../../lib/nuotraukos.ts';
+import { adresas, istrauka, pastraipos, tarpai } from '../../lib/tekstas.ts';
+
+export const getStaticPaths = async () => (await darbai()).map((d) => ({ params: { id: d.id }, props: { d } }));
+interface Props { d: Darbas }
+const { d } = Astro.props;
+const k = kontaktai();
+/* „Pavadinimas. Vieta, 2026. Atlikti darbai: pamatai, mūras.“ – kai darbas be aprašo */
+const trumpai = [
+  d.pavadinimas, [d.vieta, d.metai].filter(Boolean).join(', '),
+  d.rusys.length > 0 && `Atlikti darbai: ${d.rusys.map((r) => r.vardas.toLowerCase()).join(', ')}`,
+].filter((x) => typeof x === 'string' && x !== '').map((x) => `${x}${/[.!?]$/.test(String(x)) ? '' : '.'}`).join(' ');
+const yraFaktu = Boolean(d.vieta || d.metai || d.rusys.length);
+const DIDELIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 60vw, 44rem';
+const MAZAS = '(max-width: 48rem) 92vw, (max-width: 62rem) 46vw, (max-width: 74rem) 30vw, 22rem';
+---
+<Maketas pavadinimas={d.pavadinimas} aprasas={d.aprasas ? istrauka(d.aprasas) : trumpai} paveikslelis={bendrinimui(d.nuotraukos[0])}>
+  <section class="skyrius">
+    <div class="ribos">
+      <div class="darbo-galva"><a class="kelias" href="/darbai/">← Visi darbai</a><h1>{tarpai(d.pavadinimas)}</h1></div>
+      <div class="darbo-tinklas">
+        <div class="galerija">
+          {d.nuotraukos.map((n, i) => (
+            <a href={didele(n)} data-nuotrauka>
+              <Nuotrauka nuotrauka={n} alt={`${d.pavadinimas}, ${i + 1} nuotrauka`} plotis={i ? MAZAS : DIDELIS} remelis={i ? 4 / 3 : 3 / 2} didelis skubi={i === 0} />
+            </a>
+          ))}
+        </div>
+        {(yraFaktu || d.aprasas || k.skambinti || k.epastas) && (
+          <aside class="faktai" aria-label="Apie šį darbą">
+            {yraFaktu && (
+              <dl class="sarasas">
+                {d.vieta && <div><dt>Vieta</dt><dd>{adresas(d.vieta)}</dd></div>}
+                {d.metai && <div><dt>Metai</dt><dd>{d.metai}</dd></div>}
+                {d.rusys.length > 0 && <div><dt>Atlikti darbai</dt><dd><Zymos rusys={d.rusys} /></dd></div>}
+              </dl>
+            )}
+            {pastraipos(d.aprasas).map((x) => <p>{tarpai(x)}</p>)}
+            <Telefonas numeris={k.telefonas} mygtukas="abu" />
+            <RasytiLaiska tema={`Dėl statybos: ${d.pavadinimas}`} />
+          </aside>
+        )}
+      </div>
+    </div>
+  </section>
+  <Perziura />
+  <script>
+    import '../../scripts/skiltis.ts';
+  </script>
+</Maketas>

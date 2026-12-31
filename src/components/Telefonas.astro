@@ -1,0 +1,18 @@
+---
+/* Telefono numeris: rodomas tas pats numeris, kuris surenkamas paspaudus. Tarpai atpažintame numeryje neskaidomi;
+   neatpažintas rodomas toks, koks įvestas, be nuorodos. Visi numeriai svetainėje dedami tik per šį komponentą.
+
+   `mygtukas` – skambinimo mygtukas: „numeris“ – tik „+370 …“, „skambinti“ – tik žodis, „abu“ – „Skambinti +370 …“,
+   „antraste“ – numeris po žodžio matomas tik nuo planšetės. Numerio surinkti neįmanoma – mygtuko nėra. */
+import { telefonas } from '../lib/telefonas.ts';
+interface Props { numeris: string; class?: string; mygtukas?: 'numeris' | 'skambinti' | 'abu' | 'antraste' }
+const { numeris, class: klase, mygtukas } = Astro.props;
+const { rodomas, nuoroda } = telefonas(numeris);
+const vientisas = rodomas.replaceAll(' ', '\u00a0');
+---
+{mygtukas ? nuoroda && (
+  <a class:list={['mygtukas', klase]} href={nuoroda} aria-label={mygtukas === 'skambinti' ? undefined : `Skambinti ${vientisas}`}>
+    <svg aria-hidden="true"><use href="#i-tel" /></svg>
+    {{ numeris: vientisas, skambinti: 'Skambinti', abu: `Skambinti ${vientisas}`, antraste: 'Skambinti' }[mygtukas]}{mygtukas === 'antraste' && <span>{vientisas}</span>}
+  </a>
+) : nuoroda ? <a class={klase} href={nuoroda}>{vientisas}</a> : <span class={klase}>{rodomas}</span>}

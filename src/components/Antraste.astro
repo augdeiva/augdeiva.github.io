@@ -1,0 +1,24 @@
+---
+import { PAVADINIMAS } from '../lib/adresas.ts';
+import { kontaktai } from '../lib/duomenys.ts';
+import { NAMAS, UZRASAS } from '../lib/logotipas.ts';
+import { meniu } from '../lib/meniu.ts';
+import Telefonas from './Telefonas.astro';
+const k = kontaktai();
+const punktai = await meniu();
+const kelias = Astro.url.pathname;
+const dabar = (adresas: string): 'page' | 'true' | undefined => (kelias === adresas ? 'page' : kelias.startsWith(adresas) ? 'true' : undefined);
+---
+<header class="antraste">
+  <div class="ribos antraste__eile">
+    <a class="logotipas" href="/" aria-label={`${PAVADINIMAS} – į pradžią`}>
+      <svg viewBox="11 7 128 75" aria-hidden="true"><path class="logo-namas" d={NAMAS} /><path class="logo-uzrasas" d={UZRASAS} /></svg>
+    </a>
+    {punktai.length > 0 && (
+      <nav class="meniu" aria-label="Pagrindinis meniu">
+        {punktai.map(([vardas, adresas]) => <a href={adresas} aria-current={dabar(adresas)}>{vardas}</a>)}
+      </nav>
+    )}
+    <Telefonas numeris={k.telefonas} mygtukas="antraste" />
+  </div>
+</header>

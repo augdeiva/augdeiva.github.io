@@ -1,0 +1,6 @@
+---
+import type { Rusis } from '../lib/atranka.ts';
+interface Props { rusys: readonly Rusis[] }
+const { rusys } = Astro.props;
+---
+{rusys.length > 0 && <ul class="zymos">{rusys.map((r) => <li>{r.vardas}</li>)}</ul>}

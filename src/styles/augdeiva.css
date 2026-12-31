@@ -1,0 +1,274 @@
+/* Dizaino etalono kopija – jos nekeisti. Papildymai – priedai.css */
+
+/* Augdeiva – etaloninis stilių failas.
+   Išdėstymas: vienas stulpelis telefone, dvi pakopos platėjant (48rem, 62rem); viskas iš žemiau esančių kintamųjų.
+   Failas – dviejų dalių: bendras karkasas, o po juo „Stendo" patikslinimai (eina vėliau, todėl laimi). */
+
+/* ---------- Kintamieji: baltas fonas, logotipo tamsi žalia antraštėms ir kontaktų blokui, ryški žalia – signalinė spalva ---------- */
+:root {
+  color-scheme: light;
+  --fonas: #ffffff;
+  --pavirsius: #ffffff;
+  --rasalas: #0f2318;        /* tekstas (16,5:1 ant balto) ir poraštė */
+  --pilka: #4a5950;          /* antraeilis tekstas, 7,4:1 ant balto */
+  --zalia: #1c6434;          /* logotipo namo žalia – H1, H2, nuorodos, kontaktų blokas, namo ženklo stogas (7,2:1 ant balto) */
+  --zalia-sviesi: #27963c;   /* logotipo užrašo žalia – tik židinio rėmeliui (3,8:1 ant balto) */
+  --ryski: #38c755;          /* ryški žalia: mygtukai, namo ženklas, numeriai. Ant jos rašoma tik --rasalas (7,4:1), baltai – ne */
+  --atspalvis: #eef5ea;      /* šviesi žalsva juosta */
+  --linija: rgba(15, 35, 24, .18);
+  --virsus-fonas: var(--fonas);
+  --virsus-tekstas: var(--rasalas);
+  --mygtukas-fonas: var(--ryski);
+  --mygtukas-tekstas: var(--rasalas);
+  --tamsi-fonas: var(--zalia);       /* kontaktų blokas – logotipo namo žalia, baltas tekstas 7,2:1 */
+  --tamsi-tekstas: #ffffff;
+  --tamsi-akcentas: #ffffff;
+  --tamsi-mygtukas-fonas: var(--ryski);
+  --tamsi-mygtukas-tekstas: var(--rasalas);
+  --logo-namas: #1c6434;
+  --logo-uzrasas: #27963c;
+  --kampas: 4px;
+  --kampas-mygtuko: 6px;
+  --sriftas-antrasciu: 'Roboto Condensed Variable', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --sriftas-teksto: 'Libre Franklin Variable', 'Segoe UI', Roboto, Arial, sans-serif;
+  --antrasciu-svoris: 800;
+  --antrasciu-raides: uppercase;
+  --antrasciu-tarpas: 0;
+  --h1: clamp(2.8rem, 14.2vw, 4.25rem);   /* telefone „NUO PAMATŲ" turi tilpti į vieną eilutę; nuo 48rem – žr. žemiau */
+  --h2: clamp(2rem, 2.8vw + 1.3rem, 3.25rem);
+  --h3: 1.1875rem;
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--fonas); color: var(--rasalas); font: 400 1.0625rem/1.55 var(--sriftas-teksto); }
+img, svg { max-width: 100%; display: block; }
+a { color: var(--zalia); text-underline-offset: .18em; }
+h1, h2, h3 { font-family: var(--sriftas-antrasciu); font-weight: var(--antrasciu-svoris); text-transform: var(--antrasciu-raides); letter-spacing: var(--antrasciu-tarpas); line-height: 1.02; margin: 0; text-wrap: balance; }
+h1 { font-size: var(--h1); }
+h2 { font-size: var(--h2); }
+h3 { font-size: var(--h3); line-height: 1.15; }
+p { margin: 0; }
+:focus-visible { outline: 3px solid var(--zalia-sviesi); outline-offset: 3px; }
+.tamsi :focus-visible, .virsus :focus-visible, .antraste :focus-visible { outline-color: var(--tamsi-akcentas); }
+
+.ribos { width: min(100% - 2rem, 72rem); margin-inline: auto; }
+.skyrius { padding-block: clamp(3rem, 7vw, 5.5rem); }
+.skyrius__galva { display: grid; gap: .75rem; margin-bottom: clamp(1.5rem, 4vw, 2.75rem); }
+.skyrius__galva p { color: var(--pilka); max-width: 60ch; }
+
+/* ---------- Mygtukai ---------- */
+.mygtukas { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3rem; padding: .7rem 1.35rem; border: 2px solid var(--mygtukas-fonas); border-radius: var(--kampas-mygtuko); background: var(--mygtukas-fonas); color: var(--mygtukas-tekstas); font: 700 1.0625rem/1.1 var(--sriftas-teksto); text-decoration: none; white-space: nowrap; }
+.mygtukas:hover { filter: brightness(1.08); }
+.mygtukas--antras { background: transparent; color: inherit; border-color: currentColor; }
+.mygtukas svg { width: 1.15em; height: 1.15em; flex: none; }
+.mygtukai { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+/* ---------- Antraštė ---------- */
+.antraste { position: sticky; top: 0; z-index: 20; background: var(--virsus-fonas); color: var(--virsus-tekstas); border-bottom: 1px solid var(--linija); }
+.antraste__eile { display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; }
+.logotipas { display: block; flex: none; color: inherit; }
+.logotipas svg { height: 3rem; width: auto; }
+/* Logotipo kreivės (logotipas.svg): namas, užrašas „AugDeiva", prierašas „Statybų darbai" */
+.logo-namas { fill: var(--logo-namas); }
+.logo-uzrasas, .logo-prierasas { fill: var(--logo-uzrasas); }
+.logo-prierasas { display: none; }  /* antraštėje prierašas per smulkus – rodomas tik pats ženklas */
+.meniu { display: none; margin-left: auto; gap: .25rem; }
+.meniu a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .85rem; color: inherit; text-decoration: none; font-weight: 600; }
+.meniu a:hover, .meniu a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
+.antraste .mygtukas { margin-left: auto; min-height: 2.75rem; padding-inline: 1rem; }
+.antraste .mygtukas span { display: none; }
+
+/* ---------- Viršus ---------- */
+.virsus { background: var(--virsus-fonas); color: var(--virsus-tekstas); }
+.virsus__tinklas { display: grid; gap: clamp(1.75rem, 5vw, 3.5rem); align-items: center; }
+.virsus__tinklas > * { min-width: 0; }
+.virsus__tekstas { display: grid; justify-items: start; }
+.virsus p.ivadas { font-size: 1.1875rem; max-width: 34rem; }
+.virsus__nuotrauka { position: relative; margin: 0; }
+.virsus__nuotrauka .pies { aspect-ratio: 4 / 3; }
+.virsus__nuotrauka figcaption { font-size: .9375rem; }
+.virsus__nuotrauka figcaption a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; }
+
+/* ---------- Piešiniai vietoje nuotraukų ---------- */
+.pies { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--atspalvis); }
+.pies svg { width: 100%; height: 100%; }
+
+/* ---------- Paslaugos ---------- */
+.paslaugos { gap: 0; margin: 0; padding: 0; list-style: none; }
+.paslauga { display: grid; border-top: 1px solid var(--linija); min-width: 0; }
+.paslauga:last-child { border-bottom: 1px solid var(--linija); }
+.paslauga__nr { font: var(--antrasciu-svoris) 1.45rem/1 var(--sriftas-antrasciu); font-variant-numeric: tabular-nums; }
+.paslauga p { color: var(--pilka); }
+
+/* ---------- Darbai ---------- */
+.darbai { display: grid; gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.darbas { min-width: 0; }
+.darbas a { display: grid; color: inherit; text-decoration: none; }
+.darbas .pies { transition: filter .2s; }
+.darbas a:hover .pies { filter: brightness(.94); }
+.darbas__pav { font-size: var(--h3); line-height: 1.15; overflow-wrap: anywhere; }  /* pradžioje – h3, darbų puslapyje – h2 */
+.zymos { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.zymos li { padding: .2rem .6rem; border: 1px solid var(--linija); font-size: .8125rem; font-weight: 600; }
+.toliau { margin-top: 2rem; }
+.atranka { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2rem; }
+.atranka button { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--rasalas); border-radius: var(--kampas-mygtuko); background: transparent; color: var(--rasalas); font: 600 1rem/1 var(--sriftas-teksto); cursor: pointer; }
+.atranka button[aria-pressed="true"] { background: var(--rasalas); color: var(--fonas); }
+
+/* ---------- Apie mus ---------- */
+.apie { display: grid; gap: clamp(1.75rem, 5vw, 3.5rem); }
+.apie > * { min-width: 0; }
+.apie__tekstas { display: grid; gap: 1rem; max-width: 40rem; }
+.vertybes { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.vertybe { display: grid; padding-top: 1rem; }
+.vertybe p { color: var(--pilka); }
+
+/* ---------- Kontaktai ---------- */
+.tamsi { background: var(--tamsi-fonas); color: var(--tamsi-tekstas); --mygtukas-fonas: var(--tamsi-mygtukas-fonas); --mygtukas-tekstas: var(--tamsi-mygtukas-tekstas); }
+.tamsi a:not(.mygtukas) { color: inherit; }
+.kontaktai { display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
+.kontaktai > * { min-width: 0; }
+.kontaktai__telefonas { display: inline-flex; align-items: center; min-height: 2.75rem; font: var(--antrasciu-svoris) clamp(2.2rem, 7vw, 4rem)/1.05 var(--sriftas-antrasciu); letter-spacing: var(--antrasciu-tarpas); text-decoration: none; white-space: nowrap; }
+.kontaktai__telefonas:hover { color: var(--tamsi-akcentas); }
+.kontaktai__pagr { display: grid; gap: 1.1rem; justify-items: start; }
+.kontaktai__asmuo { font-size: 1.1875rem; }
+.sarasas { display: grid; margin: 0; }
+.sarasas dd { margin: 0; overflow-wrap: anywhere; }
+.sarasas a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.poraste { padding-block: 1.5rem; font-size: .9375rem; }
+.poraste__eile { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; align-items: center; }
+.poraste a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+/* ---------- Vieno darbo puslapis ---------- */
+.kelias { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+.darbo-galva { display: grid; gap: 1rem; margin-bottom: 2rem; }
+.darbo-tinklas { display: grid; gap: 2rem; align-items: start; }
+.darbo-tinklas > * { min-width: 0; }
+.galerija { display: grid; gap: .75rem; }
+.galerija .pies:first-child { aspect-ratio: 3 / 2; }
+.faktai { display: grid; background: var(--pavirsius); border-radius: var(--kampas); }
+.faktai .sarasas dt { color: var(--pilka); }
+.faktai .mygtukas { width: 100%; white-space: normal; text-align: center; }
+.tuscia { padding: 2rem; border: 1px dashed var(--linija); border-radius: var(--kampas); color: var(--pilka); }
+
+/* ---------- „Stendo" patikslinimai: žemiau esančios taisyklės patikslina bendrą karkasą ---------- */
+
+/* Tipografika: didžiosiomis – tik H1, H2, telefonas ir faktai; smulkesnės antraštės – teksto šriftu, mažosiomis */
+h1, h2 { color: var(--zalia); }
+.tamsi h2, .darbas__pav { color: inherit; }
+h3, .darbas__pav { font-family: var(--sriftas-teksto); font-weight: 700; text-transform: none; letter-spacing: -.005em; line-height: 1.25; }
+.skyrius__galva h1, .darbo-galva h1 { font-size: clamp(2.3rem, 3.6vw + 1.4rem, 3.75rem); }  /* vidiniuose puslapiuose H1 mažesnė nei pradžioje */
+.virsus :focus-visible, .antraste :focus-visible { outline-color: var(--rasalas); }
+.mygtukas:not(.mygtukas--antras) { border-color: var(--zalia); }  /* ryškus mygtukas baltame fone gauna tamsiai žalią kraštą (7,2:1) */
+.tamsi .mygtukas:not(.mygtukas--antras) { border-color: var(--mygtukas-fonas); }
+
+/* Viršus: tekstas baltame fone, telefono mygtukas telefone – per visą plotį */
+.virsus { padding-block: clamp(1.75rem, 5vw, 4rem) 0; }
+.virsus h1 em { display: block; font-style: normal; }  /* „iki raktų" – atskira eilutė, be paryškinimo */
+.virsus p.ivadas { color: var(--pilka); }
+.virsus__tekstas { gap: 1.1rem; }
+.virsus .mygtukai { width: 100%; margin-top: .4rem; }
+.virsus .mygtukas { flex: 1 1 100%; min-height: 3.5rem; font-size: 1.1875rem; }
+.virsus__nuotrauka figcaption { margin-top: .25rem; color: var(--pilka); }
+.virsus__nuotrauka .pies, .darbas .pies, .galerija .pies { border-radius: var(--kampas); overflow: hidden; }
+.pies { --atspalvis: #dfead9; }  /* nuotraukos vietos fonas – tamsesnis už šviesią juostą, kad joje nedingtų */
+
+/* Faktai (vieta, aprėptis, patirtis): sąrašas .virsus__faktai. Du pavidalai – pagal tai, ar viršuje yra nuotrauka */
+.virsus__faktai { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; color: var(--rasalas); font: 800 1.1875rem/1.1 var(--sriftas-antrasciu); text-transform: uppercase; }
+.virsus__faktai li { display: flex; align-items: center; }
+/* 1) nuotrauka yra: ryškiai žalia juosta viršaus apačioje; telefone – per visą ekrano plotį */
+.virsus:not(.virsus--be-nuotraukos) .virsus__faktai { gap: .5rem; margin-inline: -1rem; padding: 1.1rem 1rem; background: var(--ryski); }
+.virsus:not(.virsus--be-nuotraukos) .virsus__faktai li { gap: .55rem; }
+.virsus:not(.virsus--be-nuotraukos) .virsus__faktai li::before { content: ""; flex: none; width: .5rem; height: .5rem; background: var(--rasalas); }
+/* 2) nuotraukos nėra (paleidimo diena): namo ženklas nuotraukos vietoje – stogas, trys aukštai su faktais, žemės linija */
+.virsus--be-nuotraukos { padding-bottom: clamp(2.5rem, 7vw, 4.5rem); }
+.virsus--be-nuotraukos .virsus__faktai { width: 100%; max-width: 26rem; margin-inline: auto; border-bottom: 4px solid var(--zalia); font-size: clamp(1.6rem, 5vw + .5rem, 2.1rem); text-align: center; }
+.virsus--be-nuotraukos .virsus__faktai::before { content: ""; aspect-ratio: 100 / 36; background: var(--zalia); clip-path: polygon(50% 0, 100% 100%, 0 100%); }  /* stogas */
+.virsus--be-nuotraukos .virsus__faktai li { justify-content: center; min-height: 5.25rem; margin-inline: 7%; padding: 1.15rem 1rem; border-top: 3px solid var(--zalia); background: var(--ryski); text-wrap: balance; }
+.virsus--be-nuotraukos .virsus__faktai li:first-child { border-top: 0; }
+
+/* Paslaugos: statybos eilė – numeriai ant vienos vertikalios linijos, pabaigoje raktas */
+.paslaugos { display: block; }
+.paslauga { position: relative; grid-template-columns: 2.75rem minmax(0, 1fr); gap: .15rem 1rem; align-items: start; padding: 0 0 1.6rem; border: 0; break-inside: avoid; }
+.paslauga:last-child { border: 0; }
+.paslauga::before { content: ""; position: absolute; left: calc(1.375rem - 1.5px); top: 0; bottom: 0; width: 3px; background: var(--ryski); }
+.paslauga__nr { position: relative; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--kampas); background: var(--ryski); color: var(--rasalas); font-size: 1.4rem; }
+.paslauga h3 { padding-top: .1rem; }
+.paslauga p { grid-column: 2; }
+/* eilės pabaiga – raktas („nuo pamatų iki raktų"); tik puošmena, teksto neturi */
+.paslaugos::after { content: ""; display: block; width: 2.75rem; height: 2.75rem; border-radius: var(--kampas); break-before: avoid; background: var(--zalia) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M7 7a5 5 0 1 0 4.8 6.4H16V17h2.4v-3.6h1.4V16h2.7v-5.4H11.8A5 5 0 0 0 7 7Zm0 3.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 0 1 0-3.6Z'/%3E%3C/svg%3E") center / 2.3rem no-repeat; }
+
+/* Darbai: nuotrauka be kortelės; vieta ir metai – lentelėje ant nuotraukos kampo */
+.skyrius--atspalvis { background: var(--atspalvis); }
+.darbas a { position: relative; gap: .7rem; }
+.darbas__vieta { position: absolute; top: .6rem; left: .6rem; max-width: calc(100% - 1.2rem); padding: .3rem .6rem; border-radius: 3px; background: #ffffff; color: var(--rasalas); font-size: .875rem; font-weight: 600; line-height: 1.3; }
+.zymos li { border-radius: 3px; background: var(--fonas); }
+
+/* Apie mus: vertybės – sąrašas su žaliu kvadratu */
+.vertybe { grid-template-columns: .8rem minmax(0, 1fr); gap: .3rem .9rem; padding: 1.1rem 0 0; border-top: 1px solid var(--linija); }
+.vertybe::before { content: ""; width: .8rem; height: .8rem; margin-top: .4rem; background: var(--ryski); }
+.vertybe p { grid-column: 2; }
+
+/* Kontaktai: tamsiai žalias blokas, telefonas – didžiausias užrašas, rekvizitai – baltame skyde kaip statybos stende */
+.kontaktai__pagr { grid-template-columns: minmax(0, 1fr); }  /* kad nelaužomas telefonas neišplėstų stulpelio */
+.kontaktai h2 { text-wrap: pretty; }  /* kad brūkšnys neatsidurtų eilutės pradžioje */
+.kontaktai__telefonas { font-size: clamp(2.5rem, 11vw, 4rem); }
+.kontaktai__telefonas:hover { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .12em; }
+.sarasas { gap: 0; }
+.sarasas div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1.25rem; min-height: 3.25rem; padding-block: .4rem; border-top: 1px solid var(--linija); }
+.sarasas div:first-child { border-top: 0; }
+.sarasas dt { font-size: .9375rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--pilka); }
+.sarasas dd { font-weight: 600; }
+.kontaktai .sarasas { align-self: start; padding: .35rem 1.25rem; border-top: 8px solid var(--ryski); border-radius: var(--kampas); background: #ffffff; color: var(--rasalas); }
+.kontaktai .sarasas :focus-visible { outline-color: var(--rasalas); }
+.poraste { border-top: 0; background: var(--rasalas); }
+
+/* Vieno darbo puslapis: faktų skydas – toks pat kaip kontaktų */
+.faktai { gap: 1rem; padding: .35rem 1.25rem 1.35rem; border: 1px solid var(--linija); border-top: 8px solid var(--ryski); }
+
+/* ---------- Nuo 48rem (planšetė) ---------- */
+@media (min-width: 48rem) {
+  .logotipas svg { height: 3.4rem; }
+  .antraste .mygtukas span { display: inline; }
+  .paslaugos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .darbai { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vertybes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kontaktai { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .galerija { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .galerija .pies:first-child { grid-column: 1 / -1; }
+  :root { --h1: clamp(3.7rem, 5.4vw + 1.2rem, 6rem); }
+  .virsus .mygtukas { flex: 0 1 auto; }
+  .virsus:not(.virsus--be-nuotraukos) { padding-bottom: clamp(2rem, 4vw, 3rem); }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai { flex-direction: row; gap: 3px; margin-inline: 0; padding: 0; background: none; font-size: 1.375rem; }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai li { flex: 1 1 auto; padding: 1.2rem 1.35rem; background: var(--ryski); }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai li:first-child { border-radius: var(--kampas) 0 0 var(--kampas); }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai li:last-child { border-radius: 0 var(--kampas) var(--kampas) 0; }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai li::before { content: none; }
+  .virsus--be-nuotraukos .virsus__tinklas { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); }
+  .virsus--be-nuotraukos .virsus__faktai { font-size: 1.85rem; }
+  .paslaugos { columns: 2; column-gap: 3rem; }
+  .kontaktai__telefonas { font-size: clamp(2.9rem, 5.6vw + .1rem, 5rem); }
+}
+
+/* ---------- Nuo 62rem (kompiuteris) ---------- */
+@media (min-width: 62rem) {
+  .meniu { display: flex; }
+  .antraste .mygtukas { margin-left: .75rem; }
+  .logotipas svg { height: 3.75rem; }
+  .virsus__tinklas { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+  .paslaugos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .darbai { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .apie { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; }
+  .apie .vertybes { grid-template-columns: 1fr; }
+  .darbo-tinklas { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .faktai { position: sticky; top: 5.5rem; }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai { grid-column: 1 / -1; }
+  .virsus:not(.virsus--be-nuotraukos) .virsus__faktai li { flex: 1 1 0; }
+  .virsus--be-nuotraukos .virsus__tinklas { grid-template-columns: minmax(0, 1.25fr) minmax(0, 26rem); }
+  .virsus--be-nuotraukos .virsus__faktai { font-size: 2.1rem; }
+  /* paslaugų skyriaus antraštė – kairėje, sąrašas – dešinėje */
+  .ribos--paslaugos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 3.5rem; align-items: start; }
+  .ribos--paslaugos .skyrius__galva { margin-bottom: 0; }
+}

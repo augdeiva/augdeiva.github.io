@@ -1,0 +1,25 @@
+---
+/* Darbo kortelė: nuotrauka, ant jos – vieta ir metai, po ja – pavadinimas ir darbų žymos. Tuščios dalys nerodomos. */
+import type { Darbas } from '../lib/darbai.ts';
+import { adresas, tarpai } from '../lib/tekstas.ts';
+import Nuotrauka from './Nuotrauka.astro';
+import Zymos from './Zymos.astro';
+interface Props {
+  darbas: Darbas;
+  /** Pavadinimo antraštės lygis: pradžioje – h3, darbų puslapyje – h2. */
+  lygis: 'h2' | 'h3';
+}
+const { darbas: d, lygis: Lygis } = Astro.props;
+const vieta = [adresas(d.vieta), d.metai].filter(Boolean).join(' · ');
+const PLOTIS = '(max-width: 48rem) 92vw, (max-width: 62rem) 46vw, (max-width: 74rem) 31vw, 23rem';
+---
+<li class="darbas" data-rusys={d.rusys.map((r) => r.id).join(' ')}>
+  <a href={`/darbai/${d.id}/`}>
+    <Nuotrauka nuotrauka={d.nuotraukos[0]} alt="" plotis={PLOTIS} />
+    <div>
+      <Lygis class="darbas__pav">{tarpai(d.pavadinimas)}</Lygis>
+      {vieta && <p class="darbas__vieta">{vieta}</p>}
+    </div>
+    <Zymos rusys={d.rusys} />
+  </a>
+</li>

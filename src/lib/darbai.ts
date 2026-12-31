@@ -1,0 +1,81 @@
+/* Atlikti darbai: src/darbai/<adresas>/index.yml ir nuotraukos tame pačiame kataloge. Laukai turi sutapti su
+   public/admin/config.yml. Darbas be pavadinimo ar be nė vienos tinkamos nuotraukos praleidžiamas su įspėjimu. */
+import { existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { z } from 'astro/zod';
+import { TURINYS, ispeti } from './aplinka.ts';
+import { paruosti } from './apdorojimas.ts';
+import { RUSYS, type Rusis } from './atranka.ts';
+import { arData, type Iso } from './datos.ts';
+import { skaityti, tekstai, tekstas } from './duomenys.ts';
+import type { Nuotrauka } from './nuotraukos.ts';
+
+export interface Darbas {
+  /** Katalogo vardas – ir puslapio adresas. */
+  id: string;
+  pavadinimas: string;
+  vieta: string;
+  /** Pabaigos data: pagal ją rikiuojama, o rodomi tik metai. */
+  data: Iso | undefined;
+  metai: string;
+  /** Nuo nė vienos iki visų, nustatyta tvarka. */
+  rusys: Rusis[];
+  /** Bent viena; pirmoji – viršelis. */
+  nuotraukos: [Nuotrauka, ...Nuotrauka[]];
+  aprasas: string;
+}
+
+const KOLEKCIJA = 'darbai';
+const DARBAS = z.object({
+  pavadinimas: tekstas,
+  vieta: tekstas,
+  // YAML neapgaubtą datą paverčia Date objektu, o CMS įrašo tekstą
+  data: z.unknown().optional().transform((v): string => (v instanceof Date && !Number.isNaN(v.getTime()) ? v.toISOString() : String(v ?? '')).trim().slice(0, 10)),
+  rusys: tekstai,
+  nuotraukos: tekstai,
+  aprasas: tekstas,
+});
+
+async function darbas(id: string): Promise<Darbas | undefined> {
+  const d = skaityti(`${KOLEKCIJA}/${id}/index.yml`, DARBAS);
+  if (!d.pavadinimas) {
+    ispeti(`darbai/${id}: nėra pavadinimo – darbas nerodomas`);
+    return undefined;
+  }
+  const data = [d.data, id.slice(0, 10)].find(arData);
+  if (data !== d.data) ispeti(`darbai/${id}: netinkama data „${d.data}“ – ${data ? `laikoma ${data}` : 'darbas rodomas be metų, sąrašo gale'}`);
+  const rusys = RUSYS.filter((r) => d.rusys.includes(r.id));
+  for (const r of d.rusys) if (!RUSYS.some((x) => x.id === r)) ispeti(`darbai/${id}: nežinoma darbų rūšis „${r}“ – nerodoma`);
+
+  const nuotraukos: Nuotrauka[] = [];
+  for (const vardas of d.nuotraukos) {
+    // Nuotraukos – tik šalia įrašo, todėl svarbus tik failo vardas
+    const failas = path.join(TURINYS, KOLEKCIJA, id, path.posix.basename(vardas.replaceAll('\\', '/')));
+    const n = await paruosti(failas, `darbai/${id}/${vardas}`, nuotraukos.length === 0);
+    if (n) nuotraukos.push(n);
+  }
+  const [pirma, ...kitos] = nuotraukos;
+  if (!pirma) {
+    ispeti(`darbai/${id}: nėra nė vienos tinkamos nuotraukos – darbas nerodomas`);
+    return undefined;
+  }
+  return { id, pavadinimas: d.pavadinimas, vieta: d.vieta, data, metai: data?.slice(0, 4) ?? '', rusys, nuotraukos: [pirma, ...kitos], aprasas: d.aprasas };
+}
+
+async function visi(): Promise<Darbas[]> {
+  const katalogas = path.join(TURINYS, KOLEKCIJA);
+  const vardai = existsSync(katalogas) ? readdirSync(katalogas, { withFileTypes: true }).filter((k) => k.isDirectory()).map((k) => k.name) : [];
+  const rasti = (await Promise.all(vardai.filter((id) => {
+    if (existsSync(path.join(katalogas, id, 'index.yml'))) return true;
+    ispeti(`darbai/${id}: nėra failo index.yml – katalogas praleidžiamas`);
+    return false;
+  }).map(darbas))).filter((d) => d !== undefined);
+  return rasti.sort((a, b) => (b.data ?? '').localeCompare(a.data ?? '') || a.id.localeCompare(b.id));
+}
+
+let nuskaityti: Promise<Darbas[]> | undefined;
+/** Visi rodomi darbai, naujausi pirmi. Kuriant nuskaitomi kartą, o kūrimo režime – kaskart, kad matytųsi pakeitimai. */
+export function darbai(): Promise<Darbas[]> {
+  if (!nuskaityti || process.env.NODE_ENV === 'development') nuskaityti = visi();
+  return nuskaityti;
+}

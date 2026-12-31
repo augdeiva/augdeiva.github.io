@@ -1,0 +1,8 @@
+---
+/* Mygtukas „Rašyti el. laišką“; pašto nėra – nėra ir mygtuko. `tema` – iš anksto užpildyta laiško tema. */
+import { kontaktai } from '../lib/duomenys.ts';
+interface Props { tema?: string }
+const { tema } = Astro.props;
+const { epastas } = kontaktai();
+---
+{epastas && <a class="mygtukas mygtukas--antras" href={`mailto:${epastas}${tema ? `?subject=${encodeURIComponent(tema)}` : ''}`}>Rašyti el. laišką</a>}
