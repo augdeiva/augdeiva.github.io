@@ -59,7 +59,7 @@ collections:
   - name: darbai
     label: Darbai
     label_singular: Darbas
-    description: Atlikti objektai su nuotraukomis. Išsaugotas darbas svetainėje atsiranda per kelias minutes.
+    description: Atlikti darbai su nuotraukomis. Išsaugotas darbas svetainėje atsiranda per kelias minutes.
     icon: home_work
     folder: src/darbai
     # Kiekvienas darbas – savo kataloge kartu su nuotraukomis: ištrynus darbą, ištrinamos ir jos
@@ -138,7 +138,7 @@ singletons:
     file: src/data/pradzia.yml
     fields:
       - { name: sukis, label: Šūkis, widget: string, required: false, hint: "Didžiausias užrašas puslapio viršuje. Trumpai – 2–4 žodžiai. Kitus šios skilties laukus galima palikti tuščius – tušti svetainėje nerodomi." }
-      - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma atskira eilute iškart po šūkio. Kartu su šūkiu turi skaitytis kaip vienas sakinys." }
+      - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma atskira eilute iškart po šūkio. Kartu su šūkiu turi sudaryti vieną sakinį." }
       - { name: ivadas, label: Sakinys po šūkiu, widget: text, required: false, hint: "Vienas sakinys – ką statote ir kam." }
       - { name: vietove, label: Vietovė, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Kaunas. Rodoma puslapio viršuje: kol darbų nėra – namo piešinyje, vėliau – juostoje po nuotrauka." }
       - { name: apreptis, label: Kur dirbate, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Dirbame visoje Lietuvoje. Rodoma ten pat, po vietovės." }
@@ -163,7 +163,7 @@ singletons:
     icon: format_list_numbered
     file: src/data/paslaugos.yml
     fields:
-      - { name: sakinys, label: Sakinys po antrašte, widget: text, required: false, hint: "Rodomas po antrašte „Ką statome“." }
+      - { name: sakinys, label: Sakinys po antrašte, widget: text, required: false, hint: "Rodomas po antrašte „Ką darome“." }
       - name: sarasas
         label: Paslaugos
         label_singular: Paslauga
@@ -171,7 +171,7 @@ singletons:
         required: false
         collapsed: true
         summary: '{{pavadinimas}}'
-        hint: "Svetainėje rodomos ta pačia tvarka ir sunumeruojamos. Tvarką galima keisti. Ištrynus visas, skyrius „Ką statome“ nerodomas."
+        hint: "Svetainėje rodomos ta pačia tvarka ir sunumeruojamos. Tvarką galima keisti. Ištrynus visas, skyrius „Ką darome“ nerodomas."
         fields:
           - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Pvz.: Pamatai." }
           - { name: sakinys, label: Sakinys, widget: string, required: false, hint: "Nebūtina. Vienas trumpas sakinys, ką darote." }
@@ -213,4 +213,4 @@ singletons:
     file: src/data/nustatymai.yml
     fields:
       - { name: aprasas, label: Aprašymas paieškos sistemoms, widget: text, required: false, hint: "Nebūtina. Vienas ar du sakiniai, kuriuos „Google“ gali rodyti po svetainės pavadinimu. Palikus tuščią, imamas pradžios puslapio sakinys." }
-      - { name: domenas_iki, label: Domenas apmokėtas iki, widget: datetime, type: date, format: YYYY-MM-DD, hint: "Data, iki kurios „Getspace“ apmokėtas domenas augdeiva.lt. Sąskaita ateina kiekvieną rugpjūtį – ją apmokėję įrašykite naują datą. Ji paprastai yra metais vėlesnė už senąją, ne šios dienos." }
+      - { name: domenas_iki, label: Domenas apmokėtas iki, widget: datetime, type: date, format: YYYY-MM-DD, hint: "Data, iki kurios sumokėta įmonei „Getspace“ už domeną augdeiva.lt. Sąskaita ateina kiekvieną rugpjūtį – ją apmokėję įrašykite naują datą. Ji paprastai yra metais vėlesnė už senąją, ne šios dienos." }

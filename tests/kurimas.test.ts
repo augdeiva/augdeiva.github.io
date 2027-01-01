@@ -107,7 +107,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.match(visi, /data-rusis="stogai-ir-langai" data-id="stogai"/, 'senesnėse nuorodose – identifikatorius');
   assert.match(visi, /<div class="atranka js-only"/);
   assert.match(visi, /data-rusys="namas-iki-raktu pamatai muras stogai-ir-langai"/);
-  assert.equal(aprasymas(visi), 'Atlikti objektai: namas iki raktų, pamatai, lauko tinklai, mūras, stogai ir langai, fasadai, grindų betonavimas. Kauno r.');
+  assert.equal(aprasymas(visi), 'Mūsų darbai: namas iki raktų, pamatai, lauko tinklai, mūras, stogai ir langai, fasadai, grindų betonavimas. Kauno r.');
   assert.deepEqual(skyriai(visi), ['kontaktai'], 'paskambinti galima ir iš darbų puslapio');
   assert.match(puslapis('404.html'), /href="\/darbai\/">Darbai<\/a>/);
 
@@ -122,7 +122,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
 
   const darbas = puslapis(`darbai/${id(DARBAI[0]!)}/`);
   const skydas = dalis(darbas, 'aside', 'class="faktai"');
-  assert.match(tekstas(skydas), /^Vieta Kauno r\. Metai 2026 Atlikti darbai Namas iki raktų Pamatai Mūras Stogai ir langai Bandomasis aprašas: .+ danga\. Darbai atlikti nuo pamatų iki stogo\. Skambinti \+370 600 00001 Rašyti el\. laišką$/);
+  assert.match(tekstas(skydas), /^Vieta Kauno r\. Metai 2026 Kas padaryta Namas iki raktų Pamatai Mūras Stogai ir langai Bandomasis aprašas: .+ danga\. Darbai atlikti nuo pamatų iki stogo\. Skambinti \+370 600 00001 Rašyti el\. laišką$/);
   assert.deepEqual(mygtukai(skydas), ['tel:+37060000001', `mailto:pavyzdys@example.com?subject=${encodeURIComponent('Dėl statybos: Pavyzdys: vienbutis namas')}`]);
   assert.equal([...darbas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 4);
   assert.match(darbas, /href="\/darbai\/">← Visi darbai<\/a>/);
@@ -144,7 +144,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   // Iš dalies sugadintas: lieka viena tinkama nuotrauka ir žinoma rūšis; vietos nėra – nėra ir jos eilutės
   const sugadintas = puslapis('darbai/2023-05-05-dalis-sugadinta/');
   assert.equal([...sugadintas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 1);
-  assert.match(tekstas(dalis(sugadintas, 'aside', 'class="faktai"')), /^Metai 2023 Atlikti darbai Mūras Skambinti/);
+  assert.match(tekstas(dalis(sugadintas, 'aside', 'class="faktai"')), /^Metai 2023 Kas padaryta Mūras Skambinti/);
   // Be vietos ir be datos – kortelėje nėra ir baltos lentelės
   assert.equal([...visi.matchAll(/class="darbas__vieta"/g)].length, 7 + 5, 'be lentelės – tik darbai be vietos ir metų');
 
@@ -190,14 +190,15 @@ test('darbų dar nėra – taip svetainė paleidžiama', async () => {
   assert.match(pradzia, /<section class="virsus virsus--be-nuotraukos">/);
   assert.deepEqual(faktai(pradzia), ['Kauno r.', 'Dirbame visoje Lietuvoje', '16 metų patirtis']);
   assert.deepEqual(mygtukai(virsaus(pradzia)), ['tel:+37060000001', 'mailto:pavyzdys@example.com']);
-  assert.doesNotMatch(pradzia, /Žiūrėti darbus|Atlikti objektai|<figure/);
+  assert.doesNotMatch(pradzia, /Žiūrėti darbus|Mūsų darbai|<figure/);
+  assert.match(pradzia, /<h2>Paskambinkite\u00a0– aptarsime/, 'brūkšnys nepradeda eilutės');
   const blokas = tekstas(dalis(pradzia, 'section', 'id="kontaktai"'));
   assert.match(blokas, /^Paskambinkite – aptarsime jūsų namo statybą \+370 600 00001 Vardenis Pavardenis, vadovas Skambinti Rašyti el\. laišką El\. paštas pavyzdys@example\.com Kur dirbame Kauno r\. ir visa Lietuva Įmonė MB „Pavyzdys“ Įmonės kodas 000000000 PVM mokėtojo kodas LT000000000000$/);
   assert.match(tekstas(dalis(pradzia, 'footer', '')), /^© 2026 MB „Pavyzdys“ Buveinė: Bandomoji g\. 1, Kauno r\. sav\., LT-00000 Privatumas$/);
   assert.equal(pradzia.match(/Bandomoji g\./g), null, 'numeris prie gatvės nelaužomas');
   assert.equal(beTarpu(pradzia).split('Bandomoji g. 1').length - 1, 1, 'buveinė – tik poraštėje');
   const darbai = puslapis('darbai/');
-  assert.match(tekstas(darbai), /Atliktų objektų nuotraukos bus įkeltos netrukus\./);
+  assert.match(tekstas(darbai), /Atliktų darbų nuotraukos bus įkeltos netrukus\./);
   assert.match(darbai, /id="kontaktai"/);
   // Į tuščią darbų puslapį niekas neveda, bet adresu jis pasiekiamas
   for (const k of ['', 'darbai/', 'privatumas/', '404.html']) assert.doesNotMatch(puslapis(k), /href="\/darbai\/"/, k);
@@ -212,7 +213,7 @@ test('laikinu adresu svetainė uždaryta paieškai, o domeno eilutės būklės p
   assert.equal(busena.domenas, null);
 });
 
-test('vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ nėra', async () => {
+test('vienintelis darbas rodomas viršuje, todėl skyriaus „Mūsų darbai“ nėra', async () => {
   const { puslapis } = await kurti('vienas');
   const pradzia = puslapis('');
   assert.deepEqual(skyriai(pradzia), ['paslaugos', 'apie', 'kontaktai']);
@@ -309,8 +310,8 @@ test('kategorijų sąrašas tuščias arba sugadintas: nėra nei žymų, nei myg
     const { puslapis, isvestis } = await kurti(variantas);
     const visi = puslapis('darbai/');
     assert.equal(korteles(visi).length, darbu);
-    for (const h of [visi, puslapis(''), puslapis(`darbai/${id(DARBAI[0]!)}/`)]) assert.doesNotMatch(h, /data-rusis|class="atranka|class="zymos"|Atlikti darbai/, variantas);
-    assert.equal(aprasymas(visi), 'Atlikti objektai. Kauno r.');
+    for (const h of [visi, puslapis(''), puslapis(`darbai/${id(DARBAI[0]!)}/`)]) assert.doesNotMatch(h, /data-rusis|class="atranka|class="zymos"|Kas padaryta/, variantas);
+    assert.equal(aprasymas(visi), 'Mūsų darbai. Kauno r.');
     assert.match(isvestis, /darbų kategorijos: sąrašas tuščias/);
     assert.equal(/kategorijos\.yml nepavyko perskaityti/.test(isvestis), variantas === 'sugadintos-kategorijos');
     assert.doesNotMatch(isvestis, /sąraše nėra/, 'prie kiekvieno darbo nekartojama');

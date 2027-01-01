@@ -16,10 +16,10 @@ export const getStaticPaths = async () => (await darbai()).map((d, _, visi) => (
 interface Props { d: Darbas; ankstesnis?: Darbas; kitas?: Darbas }
 const { d, ankstesnis, kitas } = Astro.props;
 const k = kontaktai();
-/* „Pavadinimas. Vieta, 2026. Atlikti darbai: pamatai, mūras.“ – kai darbas be aprašo */
+/* „Pavadinimas. Vieta, 2026. Kas padaryta: pamatai, mūras.“ – kai darbas be aprašo */
 const trumpai = [
   d.pavadinimas, [d.vieta, d.metai].filter(Boolean).join(', '),
-  d.rusys.length > 0 && `Atlikti darbai: ${d.rusys.map((r) => mazaja(r.vardas)).join(', ')}`,
+  d.rusys.length > 0 && `Kas padaryta: ${d.rusys.map((r) => mazaja(r.vardas)).join(', ')}`,
 ].filter((x) => typeof x === 'string' && x !== '').map((x) => `${x}${/[.!?]$/.test(String(x)) ? '' : '.'}`).join(' ');
 const yraFaktu = Boolean(d.vieta || d.metai || d.rusys.length);
 const DIDELIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 60vw, 44rem';
@@ -51,7 +51,7 @@ const MAZAS = '(max-width: 48rem) 92vw, (max-width: 62rem) 46vw, (max-width: 74r
               <dl class="sarasas">
                 {d.vieta && <div><dt>Vieta</dt><dd>{adresas(d.vieta)}</dd></div>}
                 {d.metai && <div><dt>Metai</dt><dd>{d.metai}</dd></div>}
-                {d.rusys.length > 0 && <div><dt>Atlikti darbai</dt><dd><Zymos rusys={d.rusys} /></dd></div>}
+                {d.rusys.length > 0 && <div><dt>Kas padaryta</dt><dd><Zymos rusys={d.rusys} /></dd></div>}
               </dl>
             )}
             {pastraipos(d.aprasas).map((x) => <p>{tarpai(x)}</p>)}

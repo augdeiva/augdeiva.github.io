@@ -20,7 +20,7 @@ test.describe('būklės puslapis', () => {
     await expect(page.locator('[data-talpos-busena]')).toHaveText('Vietos pakanka.');
     await expect(page.locator('[data-dydis="nuotraukos"]')).toHaveText('121 MB');
     await expect(page.locator('[data-kiekis="nuotraukos"]')).toHaveText('312 nuotraukų, 78 darbai');
-    await expect(eilute(page, 'publikavimas')).toHaveText('Paskutinis išsaugojimas publikuotas. Lankytojai mato 2026 m. liepos 27 d. 09:12 versiją.');
+    await expect(eilute(page, 'publikavimas')).toHaveText('Paskutiniai pakeitimai publikuoti. Lankytojai mato 2026 m. liepos 27 d. 09:12 versiją.');
     await expect(eilute(page, 'domenas')).toHaveText('augdeiva.lt apmokėtas iki 2099 m. gruodžio 29 d.');
     await expect(page.locator('.bukle__techninis')).not.toHaveAttribute('open');
     await page.locator('summary').click();
@@ -69,7 +69,7 @@ test.describe('būklės puslapis', () => {
     await page.goto('/admin/bukle/');
     await expect(page.locator('[data-isvada]')).toHaveText(/^Svetainė neatnaujinama: viršyta talpa\./);
     await expect(page.locator('[data-talpos-busena]')).toHaveText('Svetainė neatnaujinama, kol neatlaisvinsite vietos.');
-    await expect(page.locator('[data-laisva]')).toHaveText('Tiek užima lankytojų matoma versija, o paskutinis išsaugojimas nebetilpo.');
+    await expect(page.locator('[data-laisva]')).toHaveText('Tiek užima lankytojų matoma versija, o paskutiniai pakeitimai nebetilpo.');
     await expect(page.locator('[data-kiekis="nuotraukos"]')).toHaveText('2 328 nuotraukos, 582 darbai');
     await expect(eilute(page, 'publikavimas')).toContainText(`Nepavyko – viršyta talpa. ${NEPUBLIKUOTA}`);
     await expect(eilute(page, 'publikavimas').getByRole('link')).toHaveAttribute('href', /actions\/runs\/7$/);
@@ -96,7 +96,7 @@ test.describe('būklės puslapis', () => {
     await page.goto('/admin/bukle/');
     await expect(page.locator('[data-talpos-klaida]')).toBeVisible();
     await expect(page.locator('[data-talpos-duomenys]')).toBeHidden();
-    await expect(eilute(page, 'publikavimas')).toHaveText('Paskutinis išsaugojimas publikuotas.');
+    await expect(eilute(page, 'publikavimas')).toHaveText('Paskutiniai pakeitimai publikuoti.');
     await expect(eilute(page, 'domenas')).toHaveText('Nepavyko patikrinti, bandykite vėliau.');
   });
 
@@ -129,7 +129,7 @@ test.describe('administravimo langas', () => {
         expect(uzklausos.api).toEqual([]);
 
         await prisijungti(page).click();
-        await expect(rodiklis(page)).toHaveText('✓Talpa 13 %');
+        await expect(rodiklis(page)).toHaveText('✓Užimta 13 %');
         await expect(rodiklis(page)).toHaveAttribute('href', '/admin/bukle/');
         await expect(rodiklis(page)).toHaveAttribute('target', '_blank');
         for (const kelias of ['#/', '#/collections/darbai', '#/collections/darbai/new', '#/assets', '#/collections/_singletons/entries/kontaktai']) {
@@ -154,9 +154,9 @@ test.describe('administravimo langas', () => {
         await atidarytiCms(page);
         await naujasDarbas(page);
         const pranesimas = page.getByRole('alert').filter({ hasText: 'Neišsaugota – trūksta vietos.' });
-        await expect(pranesimas).toContainText(/Laisva 0,1\sMB, reikia apie \d(?:,\d)?\sMB\. Kelkite mažiau/);
+        await expect(pranesimas).toContainText(/Laisva 0,1\sMB, reikia apie \d(?:,\d)?\sMB\. Įkelkite mažiau/);
         await expect(pranesimas).toBeInViewport({ ratio: 1 });
-        await expect(rodiklis(page)).toHaveText('!Talpa 99 % – vieta baigiasi');
+        await expect(rodiklis(page)).toHaveText('!Užimta 99 % – vieta baigiasi');
         expect(await irasai(page)).toEqual([]);
       });
     });
@@ -179,9 +179,9 @@ test.describe('administravimo langas', () => {
   });
 
   for (const [dalis, github, tekstas, lygis] of [
-    [0.75, 'gerai', '!Talpa 75 % – vietos mažėja', 'demesio'],
-    [0.97, 'talpa', '✕Talpa 97 % – svetainė neatnaujinama', 'klaida'],
-    [0.13, 'neveikia', '✓Talpa 13 %', 'gerai'],
+    [0.75, 'gerai', '!Užimta 75 % – vietos mažėja', 'demesio'],
+    [0.97, 'talpa', '✕Užimta 97 %. Svetainė neatnaujinama', 'klaida'],
+    [0.13, 'neveikia', '✓Užimta 13 %', 'gerai'],
   ] as const) {
     test(`rodiklis: ${dalis * 100} %, „GitHub“ – ${github}`, async ({ page }) => {
       await apsimesti(page, busena(dalis), github);
@@ -194,7 +194,7 @@ test.describe('administravimo langas', () => {
   test('rodiklis: domenas baigiasi', async ({ page }) => {
     await apsimesti(page, busena(0.13, { domenas: { vardas: 'augdeiva.lt', iki: poDienu(5) } }));
     await atidarytiCms(page);
-    await expect(rodiklis(page)).toHaveText('✕Talpa 13 % – pratęskite domeną');
+    await expect(rodiklis(page)).toHaveText('✕Užimta 13 %. Pratęskite domeną');
     await expect(rodiklis(page)).toHaveAttribute('data-lygis', 'klaida');
   });
 });

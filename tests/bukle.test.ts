@@ -108,7 +108,7 @@ test('bendra išvada – vienas sakinys', () => {
   assert.equal(t({ talpa: 'mazeja' }), 'Reikia dėmesio: mažėja vietos.');
   assert.equal(t({ talpa: 'baigiasi', domenas: 'demesio' }), 'Reikia dėmesio: baigiasi vieta, artėja domeno pratęsimas.');
   assert.match(t({ talpa: 'virsyta', nepublikuota: 'x' }), /^Svetainė neatnaujinama: viršyta talpa\./);
-  assert.equal(t({ nepublikuota: 'publikavimo darbe nepavyko žingsnis „Testai“' }), 'Svetainė neatnaujinama: publikavimo darbe nepavyko žingsnis „Testai“.');
+  assert.equal(t({ nepublikuota: 'publikavimo darbas sustojo ties žingsniu „Testai“' }), 'Svetainė neatnaujinama: publikavimo darbas sustojo ties žingsniu „Testai“.');
   assert.match(t({ nezinoma: true }), /nepavyko patikrinti/);
   assert.equal(isvada({ ...gerai, domenas: 'klaida' }).lygis, 'klaida');
 });
@@ -119,7 +119,7 @@ test('įrašo pėdsakas: nuotraukos – su visais dydžiais', () => {
   const b = busena(R - 3e6);
   assert.equal(netelpa(b, 0), undefined);
   assert.equal(netelpa(b, 3e6), undefined);
-  assert.match(beTarpu(netelpa(b, 8.5e6)), /^Neišsaugota – trūksta vietos\. Laisva 3 MB, reikia apie 8,5 MB\. Kelkite mažiau/);
+  assert.match(beTarpu(netelpa(b, 8.5e6)), /^Neišsaugota – trūksta vietos\. Laisva 3 MB, reikia apie 8,5 MB\. Įkelkite mažiau/);
   assert.match(beTarpu(netelpa(b, 1e6, 2.5e6)), /Laisva 0,5 MB/);
   // Be naujų failų išsaugoti galima ir viršijus: kitaip nebūtų galima nieko pataisyti
   assert.equal(netelpa(busena(R + 1e6), 0), undefined);
@@ -150,8 +150,8 @@ test('publikavimo būsena', async () => {
 
   const kurimas = darbas('Kūrimas', 'failure', [{ name: 'Priklausomybės', conclusion: 'success' }, { name: 'Testai', conclusion: 'failure' }]);
   const p = { busena: 'nepavyko', nuoroda: 'https://github.com/x/7', talpa: false };
-  assert.deepEqual(await publikavimas(api([paleidimas('failure')], [kurimas, darbas('Publikavimas', 'skipped')]).imti), { ...p, priezastis: 'publikavimo darbe nepavyko žingsnis „Testai“' });
-  assert.deepEqual(await publikavimas(api([paleidimas('failure')], [kurimas], null).imti), { ...p, priezastis: 'publikavimo darbe nepavyko žingsnis „Testai“' });
+  assert.deepEqual(await publikavimas(api([paleidimas('failure')], [kurimas, darbas('Publikavimas', 'skipped')]).imti), { ...p, priezastis: 'publikavimo darbas sustojo ties žingsniu „Testai“' });
+  assert.deepEqual(await publikavimas(api([paleidimas('failure')], [kurimas], null).imti), { ...p, priezastis: 'publikavimo darbas sustojo ties žingsniu „Testai“' });
   assert.deepEqual(await publikavimas(api([paleidimas('failure')], [kurimas], [{ title: 'Svetainė nepublikuota – viršyta talpa', message: 'Užimta…' }]).imti), { ...p, talpa: true, priezastis: 'Užimta…' });
   assert.deepEqual(await publikavimas(api([paleidimas('cancelled')], [darbas('Kūrimas', 'cancelled')]).imti), { ...p, priezastis: 'publikavimo darbas atšauktas' });
   assert.deepEqual(await publikavimas(api([paleidimas('failure')], [darbas('Kūrimas', 'timed_out')]).imti), { ...p, priezastis: 'publikavimas užtruko ilgiau, nei leidžiama' });

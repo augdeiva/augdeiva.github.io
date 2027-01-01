@@ -21,7 +21,7 @@ const { virsus, skyrius, yraDaugiau } = pradziosDarbai(visi, p.darbas);
 if (p.darbas && virsus?.id !== p.darbas) ispeti(`pradžios puslapis: viršui pasirinkto darbo „${p.darbas}“ nėra – rodomas ${virsus ? 'naujausias' : 'ženklas be nuotraukos'}`);
 const metu = patirtis(p.patirtis_nuo, SIANDIEN);
 const yraFaktu = Boolean(p.vietove || p.apreptis || metu);
-/* Vienintelis darbas jau rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra */
+/* Vienintelis darbas jau rodomas viršuje, todėl skyriaus „Mūsų darbai“ tada nėra */
 const skyriusDarbai = skyrius.length > 0;
 const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
 ---
@@ -57,7 +57,7 @@ const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
   {sarasas.length > 0 && (
     <section class="skyrius" id="paslaugos">
       <div class="ribos ribos--paslaugos">
-        <div class="skyrius__galva"><h2>Ką statome</h2>{sakinys && <p>{tarpai(sakinys)}</p>}</div>
+        <div class="skyrius__galva"><h2>Ką darome</h2>{sakinys && <p>{tarpai(sakinys)}</p>}</div>
         <ol class="paslaugos">
           {sarasas.map((x, i) => (
             <li class="paslauga"><span class="paslauga__nr" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{tarpai(x.pavadinimas)}</h3>{x.sakinys && <p>{tarpai(x.sakinys)}</p>}</li>
@@ -70,7 +70,7 @@ const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
   {skyriusDarbai && (
     <section class="skyrius skyrius--atspalvis" id="darbai">
       <div class="ribos">
-        <div class="skyrius__galva"><h2>Atlikti objektai</h2></div>
+        <div class="skyrius__galva"><h2>Mūsų darbai</h2></div>
         <ul class="darbai">{skyrius.map((d) => <Kortele darbas={d} lygis="h3" />)}</ul>
         {yraDaugiau && <p class="toliau"><a class="mygtukas mygtukas--antras" href="/darbai/">Visi darbai</a></p>}
       </div>

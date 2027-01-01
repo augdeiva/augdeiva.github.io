@@ -2,7 +2,7 @@
 /* Kontaktai ir rekvizitai – kiekvieno viešo puslapio apačioje. Tuščio lauko eilutės ar mygtuko nėra. Tikslaus adreso
    čia tyčia nėra: buveinė – tik poraštėje. */
 import { kontaktai } from '../lib/duomenys.ts';
-import { adresas } from '../lib/tekstas.ts';
+import { adresas, tarpai } from '../lib/tekstas.ts';
 import RasytiLaiska from './RasytiLaiska.astro';
 import Telefonas from './Telefonas.astro';
 const k = kontaktai();
@@ -16,7 +16,7 @@ const eilutes = ([
   <section class="tamsi skyrius" id="kontaktai">
     <div class="ribos kontaktai">
       <div class="kontaktai__pagr">
-        <h2>{kvietimas}</h2>
+        <h2>{tarpai(kvietimas)}</h2>
         {k.telefonas && <Telefonas numeris={k.telefonas} class="kontaktai__telefonas" />}
         {asmuo && <p class="kontaktai__asmuo">{asmuo}</p>}
         {(k.skambinti || k.epastas) && (

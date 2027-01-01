@@ -76,6 +76,6 @@ test('rūšių mygtukai: tik esamos rūšys, vadovo sąrašo tvarka; kai atsirin
 });
 
 test('darbų puslapio aprašymas paieškai', () => {
-  assert.equal(darbuAprasas(RUSYS, [d('a', 'stogai', 'muras'), d('b', 'iki-raktu')], 'Kaunas'), 'Atlikti objektai: namas iki raktų, mūras, stogai ir langai. Kaunas');
-  assert.equal(darbuAprasas(RUSYS, [d('a')], ''), 'Atlikti objektai.');
+  assert.equal(darbuAprasas(RUSYS, [d('a', 'stogai', 'muras'), d('b', 'iki-raktu')], 'Kaunas'), 'Mūsų darbai: namas iki raktų, mūras, stogai ir langai. Kaunas');
+  assert.equal(darbuAprasas(RUSYS, [d('a')], ''), 'Mūsų darbai.');
 });

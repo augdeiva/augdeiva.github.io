@@ -37,7 +37,7 @@ interface Atrenkamas { id: string; rusys: readonly Rusis[] }
 export const virsausDarbas = <T extends Atrenkamas>(darbai: readonly T[], pasirinktas: string): T | undefined =>
   darbai.find((d) => d.id === pasirinktas) ?? darbai[0];
 
-/** Tiek darbų telpa pradžios skyriuje „Atlikti objektai“. */
+/** Tiek darbų telpa pradžios skyriuje „Mūsų darbai“. */
 export const KIEK = 6;
 /** Pradžios puslapis: darbas viršuje ir skyriaus darbai – naujausi iš likusių. Viršaus darbas skyriuje nekartojamas,
     kitaip telefone ta pati nuotrauka būtų du kartus iš eilės. */
@@ -64,6 +64,6 @@ export function atrankosRusys(visos: readonly Rusis[], darbai: readonly Atrenkam
   return rusys.length > 1 && darbai.some((d) => d.rusys.length < rusys.length) ? rusys : [];
 }
 
-/** Darbų puslapio aprašymas paieškai: „Atlikti objektai: pamatai, mūras, stogai ir langai. Kaunas“ */
+/** Darbų puslapio aprašymas paieškai: „Mūsų darbai: pamatai, mūras, stogai ir langai. Kaunas“ */
 export const darbuAprasas = (visos: readonly Rusis[], darbai: readonly Atrenkamas[], vietove: string): string =>
-  `${['Atlikti objektai', esamos(visos, darbai).map((r) => mazaja(r.vardas)).join(', ')].filter(Boolean).join(': ')}. ${vietove}`.trim();
+  `${['Mūsų darbai', esamos(visos, darbai).map((r) => mazaja(r.vardas)).join(', ')].filter(Boolean).join(': ')}. ${vietove}`.trim();

@@ -581,6 +581,6 @@ test('kol darbų nėra: namo ženklas vietoje nuotraukos, skambinti ir rašyti g
   await expect(page.locator('.virsus a[href="tel:+37060000001"]')).toBeVisible();
   await expect(page.locator('.virsus a[href^="mailto:"]')).toBeVisible();
   await page.goto('/be-darbu/darbai/');
-  await expect(page.getByText('Atliktų objektų nuotraukos bus įkeltos netrukus.')).toBeVisible();
+  await expect(page.getByText('Atliktų darbų nuotraukos bus įkeltos netrukus.')).toBeVisible();
   await expect(page.locator('.kontaktai__telefonas')).toBeVisible();
 });

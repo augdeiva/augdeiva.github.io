@@ -43,7 +43,7 @@ function talpa(b: Busena, busena: TalposBusena): void {
     rasyti(`[data-dydis="${id}"]`, mb(d[id]));
   }
   rasyti('[data-uzimta]', `Užimta ${mb(d.is_viso)} iš ${mb(riba)} (${procentai(d.is_viso, riba)}\u00a0%).`);
-  if (busena === 'virsyta' && laisva) rasyti('[data-laisva]', 'Tiek užima lankytojų matoma versija, o paskutinis išsaugojimas nebetilpo.');
+  if (busena === 'virsyta' && laisva) rasyti('[data-laisva]', 'Tiek užima lankytojų matoma versija, o paskutiniai pakeitimai nebetilpo.');
   else rasyti('[data-laisva]', laisva ? `Laisva ${mb(laisva)} – dar tilptų apie ${telpaNuotrauku(laisva, b.nuotraukos_pedsakas)}.` : 'Laisvos vietos nėra.');
   rasyti('[data-kiekis="nuotraukos"]', `${nuotrauku(k.nuotraukos).replace(/^\d+/, tukstanciai(k.nuotraukos))}, ${kiekis(k.darbai, 'darbas', 'darbai', 'darbų')}`);
   rasyti('[data-kiekis="svetaine"]', 'puslapiai, šriftai, turinio valdymas');
@@ -75,9 +75,9 @@ async function pagrindinis(): Promise<void> {
   const paskutini = b ? ` Lankytojai mato ${kada(b.sukurta)} versiją.` : '';
   if (!p) eilute('publikavimas', 'nezinoma', NEPAVYKO, paskutini);
   else if (p.busena === 'nepavyko') {
-    eilute('publikavimas', 'klaida', `Nepavyko${p.talpa ? ' – viršyta talpa. ' : ': '}${p.priezastis}${/[.!?]$/.test(p.priezastis) ? '' : '.'}`, p.talpa ? ' ' : `${paskutini} `, nuoroda(p.nuoroda, 'Darbas „GitHub“'));
+    eilute('publikavimas', 'klaida', `Nepavyko${p.talpa ? ' – viršyta talpa. ' : ': '}${p.priezastis}${/[.!?]$/.test(p.priezastis) ? '' : '.'}`, p.talpa ? ' ' : `${paskutini} `, nuoroda(p.nuoroda, 'Išsamiau – „GitHub“'));
   } else if (p.busena === 'vyksta') eilute('publikavimas', 'gerai', 'Publikuojama… Tai trunka kelias minutes.', paskutini);
-  else eilute('publikavimas', 'gerai', 'Paskutinis išsaugojimas publikuotas.', paskutini);
+  else eilute('publikavimas', 'gerai', 'Paskutiniai pakeitimai publikuoti.', paskutini);
 
   // Laikinu adresu domeno eilutės puslapyje nėra
   const dom = b?.domenas ? domenas(b.domenas, siandienLietuvoje()) : undefined;

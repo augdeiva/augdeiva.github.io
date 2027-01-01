@@ -149,7 +149,7 @@ export function isvada(b: Isvadai): { lygis: Lygis; tekstas: string } {
     b.domenas === 'demesio' && 'artėja domeno pratęsimas',
   ].filter(Boolean);
   if (reikia.length) return { lygis: b.domenas === 'klaida' ? 'klaida' : 'demesio', tekstas: `Reikia dėmesio: ${reikia.join(', ')}.` };
-  if (b.nezinoma) return { lygis: 'gerai', tekstas: 'Trūkumų nematyti, tik nepavyko patikrinti, ar publikuotas paskutinis išsaugojimas.' };
+  if (b.nezinoma) return { lygis: 'gerai', tekstas: 'Trūkumų nematyti, tik nepavyko patikrinti, ar publikuoti paskutiniai pakeitimai.' };
   return { lygis: 'gerai', tekstas: 'Viskas gerai.' };
 }
 
@@ -167,5 +167,5 @@ export function netelpa({ dydziai, riba }: Pick<Busena, 'dydziai' | 'riba'>, rei
   if (!reikia || uzimta + reikia <= riba) return undefined;
   // Telefone CMS pranešimui skiria siaurą stulpelį, todėl sakiniai trumpi
   return `Neišsaugota – trūksta vietos. Laisva ${mb(Math.max(0, riba - uzimta))}, reikia apie ${mb(reikia)}. `
-    + 'Kelkite mažiau nuotraukų arba ištrinkite senus darbus ir palaukite kelias minutes.';
+    + 'Įkelkite mažiau nuotraukų arba ištrinkite senus darbus ir palaukite kelias minutes.';
 }

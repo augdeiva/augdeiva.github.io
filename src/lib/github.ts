@@ -51,7 +51,7 @@ export async function publikavimas(imti: Imti): Promise<Publikavimas> {
   const talpa = pastabos.find((x) => x.title?.startsWith(VIRSYTA_ANTRASTE));
   if (talpa) return nesekme(talpa.message ?? '', true);
   const zingsnis = nepavykes.steps?.find((z) => z.conclusion === 'failure')?.name;
-  return nesekme(`publikavimo darbe nepavyko žingsnis „${zingsnis ?? nepavykes.name}“`);
+  return nesekme(`publikavimo darbas sustojo ties žingsniu „${zingsnis ?? nepavykes.name}“`);
 }
 
 /** Saugyklos dydis su istorija, baitais: API jį pateikia kilobaitais. */

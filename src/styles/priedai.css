@@ -113,7 +113,7 @@ html:has(.perziura[open]) { overflow: hidden; }
   .vieta__eilute .vieta__kiekis { grid-column: 1 / -1; font-size: .9375rem; }
 }
 
-/* „Apie mus": kompiuteryje antraštė kairėje, tekstas dešinėje (kaip „Ką statome"), vertybės – trys greta po tekstu.
+/* „Apie mus": kompiuteryje antraštė kairėje, tekstas dešinėje (kaip „Ką darome"), vertybės – trys greta po tekstu.
    Etalone tekstas ir vertybės stovėjo greta; su tikru užsakovo tekstu (šešios pastraipos) šalia vertybių likdavo tuščia vieta. */
 .vertybe { align-content: start; }  /* skirtingo ilgio sakiniai: tarpas tarp pavadinimo ir sakinio lieka vienodas */
 @media (min-width: 62rem) {

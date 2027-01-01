@@ -6,7 +6,7 @@ import { darbuAprasas } from '../../lib/atranka.ts';
 import { darbai } from '../../lib/darbai.ts';
 import { pradzia, rusys } from '../../lib/duomenys.ts';
 const visi = await darbai();
-const TUSCIA = 'Atliktų objektų nuotraukos bus įkeltos netrukus.';
+const TUSCIA = 'Atliktų darbų nuotraukos bus įkeltos netrukus.';
 ---
 <Maketas pavadinimas="Darbai" aprasas={visi.length ? darbuAprasas(rusys(), visi, pradzia().vietove) : TUSCIA} neindeksuoti={visi.length === 0}>
   <section class="skyrius">

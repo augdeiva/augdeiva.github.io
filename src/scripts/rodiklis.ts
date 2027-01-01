@@ -24,10 +24,11 @@ async function busena(): Promise<{ lygis: Lygis; tekstas: string } | null> {
   if (!arBusena(b)) return null;
   const { is_viso: uzimta } = b.dydziai;
   const t = talposBusena(uzimta, b.riba);
-  const talpa = `Talpa ${procentai(uzimta, b.riba)}\u00a0%`;
-  if (t === 'virsyta' || p?.busena === 'nepavyko') return { lygis: 'klaida', tekstas: `${talpa} – svetainė neatnaujinama` };
+  // Brūkšnys – tik prieš žinią apie vietą: kitaip atrodytų, kad domenas ar nepublikuota versija – dėl užimtos dalies
+  const talpa = `Užimta ${procentai(uzimta, b.riba)}\u00a0%`;
+  if (t === 'virsyta' || p?.busena === 'nepavyko') return { lygis: 'klaida', tekstas: `${talpa}. Svetainė neatnaujinama` };
   if (t === 'baigiasi') return { lygis: TALPOS_LYGIS[t], tekstas: `${talpa} – vieta baigiasi` };
-  if (b.domenas && domenas(b.domenas, siandienLietuvoje()).lygis === 'klaida') return { lygis: 'klaida', tekstas: `${talpa} – pratęskite domeną` };
+  if (b.domenas && domenas(b.domenas, siandienLietuvoje()).lygis === 'klaida') return { lygis: 'klaida', tekstas: `${talpa}. Pratęskite domeną` };
   return { lygis: TALPOS_LYGIS[t], tekstas: t === 'mazeja' ? `${talpa} – vietos mažėja` : talpa };
 }
 
