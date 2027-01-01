@@ -118,7 +118,11 @@ test('darbas be datos: atidarius ir pataisius ką kita data neatsiranda; ją gal
     'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
   });
   const data = page.locator('[data-key-path="data"] input[type="date"]');
-  const issaugoti = (): Promise<void> => page.getByRole('button', { name: 'Save' }).click();
+  const issaugoti = async (): Promise<void> => {
+    await page.getByRole('button', { name: 'Save' }).click();
+    // Išsaugojusi CMS pati grįžta į sąrašą; anksčiau iš formos išėjus, ji grąžintų atgal į formą
+    await expect(page).toHaveURL(/#\/collections\/darbai$/);
+  };
   const objektas = (): Promise<string> => yaml(page, 'objektas-1');
 
   await atverti(page, 'Pirmas objektas');
