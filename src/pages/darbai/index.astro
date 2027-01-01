@@ -4,11 +4,11 @@ import DarbuSarasas from '../../components/DarbuSarasas.astro';
 import Maketas from '../../layouts/Maketas.astro';
 import { darbuAprasas } from '../../lib/atranka.ts';
 import { darbai } from '../../lib/darbai.ts';
-import { pradzia } from '../../lib/duomenys.ts';
+import { pradzia, rusys } from '../../lib/duomenys.ts';
 const visi = await darbai();
 const TUSCIA = 'Atliktų objektų nuotraukos bus įkeltos netrukus.';
 ---
-<Maketas pavadinimas="Darbai" aprasas={visi.length ? darbuAprasas(visi, pradzia().vietove) : TUSCIA} neindeksuoti={visi.length === 0}>
+<Maketas pavadinimas="Darbai" aprasas={visi.length ? darbuAprasas(rusys(), visi, pradzia().vietove) : TUSCIA} neindeksuoti={visi.length === 0}>
   <section class="skyrius">
     <div class="ribos">
       <div class="skyrius__galva"><a class="kelias" href="/">← Į pradžią</a><h1>Darbai</h1></div>

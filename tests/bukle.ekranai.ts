@@ -169,6 +169,7 @@ test.describe('administravimo langas', () => {
     await naujasDarbas(page);
     await expect.poll(() => irasai(page)).toEqual(['2026-07-20-bandomasis-azuolu-gatves-namas/foto.webp', '2026-07-20-bandomasis-azuolu-gatves-namas/index.yml']);
 
+    await expect(page, 'išsaugojusi CMS pati grįžta į sąrašą').toHaveURL(/#\/collections\/darbai$/);
     await page.route('**/admin/busena.json', (r) => r.abort());
     await page.reload(); // CMS prisijungimą prisimena
     await page.locator('#nc-root nav, #nc-root main').first().waitFor();

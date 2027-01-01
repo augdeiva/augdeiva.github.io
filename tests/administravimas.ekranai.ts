@@ -1,9 +1,13 @@
-/* Vadovo kelias telefonu: naujas darbas su nuotraukomis, pataisymas, ištrynimas. CMS dirba su vietine saugykla
+/* Vadovo kelias telefonu: naujas darbas su nuotraukomis, pataisymas, ištrynimas, darbų kategorijos. CMS dirba su vietine saugykla
    naršyklės failų sistemoje (cms.ts), todėl matyti tikri failai, kokie patektų į repozitoriją. */
-import { expect, test, type Page } from '@playwright/test';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { RUSYS } from '../src/lib/atranka.ts';
+import YAML from 'yaml';
 import { apsimesti, atidarytiVietineSaugykla, busena, vietiniaiFailai } from './cms.ts';
+import { kurti } from './kurti.mjs';
+import { SESIOLIKA, type Kategorija } from './pavyzdziai/darbai.mjs';
 
 test.skip(({ browserName }) => browserName !== 'chromium', '„Playwright“ „WebKit“ neturi naršyklės failų sistemos');
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, actionTimeout: 10_000 });
@@ -32,9 +36,22 @@ async function foto(vardas: string, plotis: number, aukstis: number, pasukta = f
   return { name: vardas, mimeType: 'image/jpeg', buffer: await (pasukta ? s.withMetadata({ orientation: 6 }) : s).toBuffer() };
 }
 
-/** Pasirenka darbų rūšis; `rusys` – etiketės. */
-async function pazymeti(page: Page, ...rusys: string[]): Promise<void> {
-  for (const r of rusys) await page.locator('[data-key-path="rusys"]').getByRole('checkbox', { name: r }).click();
+const varneles = (page: Page): Locator => page.locator('[data-key-path="rusys"]').getByRole('checkbox');
+/** Pažymi darbo kategorijas arba nuima žymėjimą; `kategorijos` – pavadinimai. */
+async function pazymeti(page: Page, ...kategorijos: string[]): Promise<void> {
+  for (const r of kategorijos) await page.locator('[data-key-path="rusys"]').getByRole('checkbox', { name: r }).click();
+}
+const kategorijuFailas = (sarasas: Kategorija[]): string => YAML.stringify({ sarasas });
+/** Dvidešimt kategorijų – tiek darbo formoje turi būti patogu pažymėti telefonu. */
+const DVIDESIMT: Kategorija[] = [...SESIOLIKA, ...[17, 18, 19, 20].map((n) => ({ pavadinimas: `Bandomoji ${n}`, id: `k-000000${n}` }))];
+
+/** CMS pranešimai konsolėje apie nustatymus, kurių ji nesupranta, ir klaidos – jų vadovas lange nematytų. Nepavykusios
+    užklausos nesiskaito: svetimų serverių testuose nėra. */
+function konsolesBedos(page: Page): string[] {
+  const bedos: string[] = [];
+  page.on('console', (m) => { if ((['error', 'warning'].includes(m.type()) || /\boption\b/i.test(m.text())) && !/Failed to load resource/.test(m.text())) bedos.push(m.text()); });
+  page.on('pageerror', (e) => bedos.push(e.message));
+  return bedos;
 }
 
 test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, ištrynimas', async ({ page }) => {
@@ -43,6 +60,7 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
   await atidarytiVietineSaugykla(page, {
     'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
     'src/data/kontaktai.yml': 'telefonas: "+37060000001"\n',
+    'src/data/kategorijos.yml': kategorijuFailas(DVIDESIMT),
   });
 
   await test.step('naujas darbas', async () => {
@@ -55,15 +73,14 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
     const ikeltos = page.locator('[data-key-path^="nuotraukos"]').getByRole('button', { name: /^Preview/ });
     await expect(ikeltos).toHaveCount(3);
     for (const n of await ikeltos.all()) { await n.scrollIntoViewIfNeeded(); await expect(n.locator('img[src^="blob:"]')).toBeVisible(); }
-    // Visos vienuolika rūšių – varnelėmis, matomos neišskleidus, kiekviena – piršto pločio ekrane
-    const varneles = page.locator('[data-key-path="rusys"]').getByRole('checkbox');
-    await expect(varneles).toHaveCount(RUSYS.length);
-    for (const [i, r] of RUSYS.entries()) {
-      const v = page.locator('[data-key-path="rusys"]').getByRole('checkbox', { name: r.vardas });
-      await expect(v, r.vardas).toBeVisible();
-      await expect(varneles.nth(i), 'sąrašo tvarka').toHaveAccessibleName(r.vardas);
+    // Visos dvidešimt kategorijų – varnelėmis, matomos neišskleidus, telpa telefono plotyje
+    await expect(varneles(page)).toHaveCount(DVIDESIMT.length);
+    for (const [i, k] of DVIDESIMT.entries()) {
+      const v = varneles(page).nth(i);
+      await expect(v, 'vadovo sąrašo tvarka').toHaveAccessibleName(k.pavadinimas);
+      await expect(v, k.pavadinimas).toBeVisible();
       const b = (await v.boundingBox())!;
-      expect(b.x >= 0 && b.x + b.width <= 390, r.vardas).toBe(true);
+      expect(b.x >= 0 && b.x + b.width <= 390, k.pavadinimas).toBe(true);
     }
     await pazymeti(page, 'Pamatai', 'Stogai ir langai', 'Vidaus tinklai');
     await page.getByRole('textbox', { name: 'Aprašas' }).fill('Pirmas sakinys.\n\nAntras sakinys.');
@@ -154,10 +171,95 @@ test('darbas be datos: atidarius ir pataisius ką kita data neatsiranda; ją gal
   expect(await sarasas(page)).toEqual(['Naujausias', 'Senas darbas', 'Antras objektas', 'Pataisytas objektas']);
 });
 
+test('darbų kategorijos: pridėjimas, pervadinimas, tvarka ir ištrynimas – nuo /admin iki sukurtos svetainės', async ({ page }) => {
+  test.setTimeout(120_000);
+  const bedos = konsolesBedos(page);
+  await apsimesti(page, busena(0.13));
+  const PIRMAS = 'pavadinimas: Pirmas objektas\nnuotraukos:\n  - a.webp\nrusys:\n  - stogai\n  - iki-raktu\n  - muras\n';
+  await atidarytiVietineSaugykla(page, {
+    'src/data/kategorijos.yml': kategorijuFailas([['Namas iki raktų', 'iki-raktu'], ['Mūras', 'muras'], ['Stogai ir langai', 'stogai'], ['Grindys', 'grindys']].map(([pavadinimas = '', id = '']) => ({ pavadinimas, id }))),
+    'src/darbai/objektas-1/index.yml': PIRMAS,
+    'src/darbai/objektas-2/index.yml': 'pavadinimas: Antras objektas\nnuotraukos:\n  - a.webp\nrusys:\n  - grindys\n',
+  });
+  const sarasas = async (): Promise<Kategorija[]> => (YAML.parse((await vietiniaiFailai(page, 'src/data')).get('kategorijos.yml')?.toString() ?? '') as { sarasas: Kategorija[] }).sarasas;
+  const atvertiKategorijas = async (kiek: number): Promise<void> => {
+    await page.goto('/admin/#/collections');
+    await page.getByText('Darbų kategorijos', { exact: true }).click();
+    await expect(page.locator('[data-key-path="sarasas"]').getByText(`${kiek} Kategorijos`)).toBeVisible();
+  };
+  const eilute = (pavadinimas: string): Locator => page.locator('[data-key-path="sarasas"]').getByRole('group', { name: /^Item \d+ of \d+/ }).filter({ hasText: pavadinimas });
+  const issaugoti = async (grizta: RegExp): Promise<void> => {
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(grizta);
+  };
+  /** Svetainė iš to, ką išsaugojo CMS: darbų kortelės (pavadinimas: žymos), mygtukai ir kūrimo žurnalas. */
+  const sukurti = async (vardas: string): Promise<{ darbai: string[]; mygtukai: string[]; isvestis: string }> => {
+    const saknis = path.resolve('.bandymai', `turinys-${vardas}`);
+    rmSync(saknis, { recursive: true, force: true });
+    for (const [f, turinys] of await vietiniaiFailai(page, 'src')) {
+      mkdirSync(path.dirname(path.join(saknis, f)), { recursive: true });
+      writeFileSync(path.join(saknis, f), turinys);
+      if (f.startsWith('darbai/')) writeFileSync(path.join(saknis, path.dirname(f), 'a.webp'), await sharp((await foto('a.jpg', 640, 480)).buffer).webp().toBuffer());
+    }
+    const { isvestis } = await kurti('tikras', vardas, false, { AD_TURINYS: saknis });
+    const html = readFileSync(`.bandymai/${vardas}/darbai/index.html`, 'utf8');
+    return {
+      isvestis,
+      darbai: html.split('<li class="darbas"').slice(1).map((x) => `${/darbas__pav"[^>]*>([^<]*)</.exec(x)?.[1]}: ${[...x.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]).join(', ')}`),
+      mygtukai: [...html.matchAll(/<button [^>]*data-rusis="([^"]*)"[^>]*>([^<]*)</g)].map((m) => `${m[2]} #${m[1]}`),
+    };
+  };
+
+  await test.step('esamas darbas: pakeitus tik pavadinimą, kategorijos faile lieka tokios pat', async () => {
+    await atverti(page, 'Pirmas objektas');
+    await expect(varneles(page)).toHaveCount(4);
+    for (const [i, pazymeta] of [true, true, true, false].entries()) await expect(varneles(page).nth(i)).toBeChecked({ checked: pazymeta });
+    await page.getByRole('textbox', { name: 'Pavadinimas' }).fill('Namas');
+    await issaugoti(/#\/collections\/darbai$/);
+    await expect.poll(() => yaml(page, 'objektas-1')).toBe(PIRMAS.replace('Pirmas objektas', 'Namas'));
+  });
+
+  await test.step('nauja kategorija: vadovas rašo tik pavadinimą, o pažymėti ja darbą gali iškart', async () => {
+    await atvertiKategorijas(4);
+    await page.getByRole('button', { name: /^Add .*Kategorija/ }).click();
+    const laukai = eilute('').last().getByRole('textbox');
+    await expect(laukai).toHaveCount(1);
+    await expect(page.getByText('Identifikatorius')).toHaveCount(0);
+    await laukai.fill('Monolitas');
+    await issaugoti(/#\/collections$/);
+    await expect.poll(async () => (await sarasas()).at(-1)).toEqual({ pavadinimas: 'Monolitas', id: expect.stringMatching(/^k-[0-9a-f]{8}$/) });
+    await atverti(page, 'Antras objektas');
+    await expect(varneles(page).last()).toHaveAccessibleName('Monolitas');
+    await pazymeti(page, 'Monolitas');
+    await issaugoti(/#\/collections\/darbai$/);
+    await expect.poll(async () => YAML.parse(await yaml(page, 'objektas-2')) as unknown).toMatchObject({ rusys: ['grindys', (await sarasas()).at(-1)!.id] });
+    const s = await sukurti('admin-prideta');
+    expect(s.darbai).toEqual(['Namas: Namas iki raktų, Mūras, Stogai ir langai', 'Antras objektas: Grindys, Monolitas']);
+    expect(s.mygtukai.at(-1)).toBe('Monolitas #monolitas');
+  });
+
+  await test.step('pervadinta, pertvarkyta ir ištrinta: darbų failai nesikeičia, o svetainė – taip', async () => {
+    const darbai = await vietiniaiFailai(page, 'src/darbai');
+    await atvertiKategorijas(5);
+    await eilute('Mūras').getByRole('button', { name: 'Expand' }).click();
+    await eilute('').nth(1).getByRole('textbox').fill('Mūrijimas');
+    await eilute('Grindys').getByRole('button', { name: 'Remove' }).click();
+    // Telefone eilutė perkeliama rodyklėmis, kompiuteryje – ir tempiant
+    await eilute('Stogai ir langai').getByRole('button', { name: 'Move Up' }).click();
+    await issaugoti(/#\/collections$/);
+    await expect.poll(async () => (await sarasas()).map((k) => k.pavadinimas)).toEqual(['Namas iki raktų', 'Stogai ir langai', 'Mūrijimas', 'Monolitas']);
+    expect((await sarasas()).slice(0, 3).map((k) => k.id)).toEqual(['iki-raktu', 'stogai', 'muras']);
+    expect(await vietiniaiFailai(page, 'src/darbai')).toEqual(darbai);
+    const s = await sukurti('admin-pakeista');
+    expect(s.darbai).toEqual(['Namas: Namas iki raktų, Stogai ir langai, Mūrijimas', 'Antras objektas: Monolitas']);
+    expect(s.mygtukai).toEqual(['Visi #', 'Namas iki raktų #namas-iki-raktu', 'Stogai ir langai #stogai-ir-langai', 'Mūrijimas #murijimas', 'Monolitas #monolitas']);
+    expect(s.isvestis).toContain('objektas-2: kategorijos „grindys“ sąraše nėra – nerodoma');
+  });
+  expect(bedos).toEqual([]);
+});
+
 test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis nuo“ – tik metai', async ({ page }) => {
-  // CMS konsolėje praneša apie nustatymus, kurių nesupranta, – jų vadovas lange nematytų
-  const nesuprasta: string[] = [];
-  page.on('console', (m) => { if (/\boption\b/i.test(m.text())) nesuprasta.push(m.text()); });
+  const bedos = konsolesBedos(page);
   await apsimesti(page, busena(0.13));
   await atidarytiVietineSaugykla(page, {
     'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
@@ -179,7 +281,7 @@ test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis
   await page.getByRole('button', { name: 'Save' }).click();
   await expect.poll(irasyta).toMatch(/^darbas: 2026-01-05-senas-darbas$/m);
   expect(await irasyta()).toMatch(/^patirtis_nuo: ['"]?2012['"]?$/m);
-  expect(nesuprasta).toEqual([]);
+  expect(bedos).toEqual([]);
 });
 
 test('svetainės nustatymai: domeno data pakeičiama ir įrašoma taip, kaip ją supranta svetainė', async ({ page }) => {

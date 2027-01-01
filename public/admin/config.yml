@@ -96,29 +96,42 @@ collections:
         choose_url: false
         min: 1
         hint: "Galite pasirinkti kelias iš karto, tiesiai iš telefono. Pirmoji nuotrauka svarbiausia – ji matoma darbų sąraše."
+      # Faile – kategorijų identifikatoriai iš skilties „Darbų kategorijos“ (id), todėl pervadinus kategoriją darbai
+      # lieka pažymėti. Rodoma sąrašo tvarka
       - name: rusys
-        label: Atlikti darbai
-        widget: select
+        label: Kategorijos
+        widget: relation
+        collection: _singletons
+        file: kategorijos
+        value_field: sarasas.*.id
+        display_fields: [sarasas.*.pavadinimas]
+        search_fields: [sarasas.*.pavadinimas]
         multiple: true
-        dropdown_threshold: 20 # visos rūšys matomos iškart kaip varnelės, o ne išskleidžiamame sąraše
+        dropdown_threshold: 100 # visos kategorijos matomos iškart kaip varnelės, o ne išskleidžiamame sąraše
         required: false
-        hint: "Pažymėkite viską, ką šiame objekte darėte. Jei pastatėte visą namą – užtenka pažymėti „Namas iki raktų“. Pagal tai svetainės lankytojai atsirenka darbus."
-        options:
-          - { value: iki-raktu, label: Namas iki raktų }
-          - { value: pamatai, label: Pamatai }
-          - { value: lauko-tinklai, label: Lauko tinklai }
-          - { value: muras, label: Mūras }
-          - { value: stogai, label: Stogai ir langai }
-          - { value: apsiltinimas, label: Apšiltinimas }
-          - { value: fasadai, label: Fasadai }
-          - { value: vidaus-tinklai, label: Vidaus tinklai }
-          - { value: grindys, label: Grindys }
-          - { value: tinkavimas, label: Tinkavimas }
-          - { value: gerbuvis, label: Gerbūvis }
+        hint: "Pažymėkite viską, ką šiame objekte darėte. Jei pastatėte visą namą – užtenka „Namas iki raktų“. Trūksta kategorijos? Pridėkite ją skiltyje „Darbų kategorijos“."
       - { name: aprasas, label: Aprašas, widget: text, required: false, hint: "Nebūtina. Keli sakiniai: kas pastatyta, iš ko, kas buvo svarbu." }
 
 # Vieno failo skiltims aprašo (description) CMS nerodo – kas svarbu, rašoma laukų užuominose
 singletons:
+  - name: kategorijos
+    label: Darbų kategorijos
+    icon: label
+    file: src/data/kategorijos.yml
+    fields:
+      - name: sarasas
+        label: Kategorijos
+        label_singular: Kategorija
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{pavadinimas}}'
+        hint: "Tokia pat tvarka kategorijos rodomos svetainėje – tvarką galima keisti. Nauja kategorija svetainėje atsiranda tada, kai ja pažymite bent vieną darbą (skiltyje „Darbai“). Ištrynus kategoriją, ji dingsta ir iš darbų, kurie ja buvo pažymėti."
+        fields:
+          - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Trumpai, 1–3 žodžiai, pvz.: Monolitas. Tokį mygtuką lankytojai matys puslapyje „Darbai“." }
+          # Pagal jį darbas atsimena savo kategorijas (laukas rusys). Sukuriamas kartu su kategorija ir nesikeičia, todėl
+          # vadovui nerodomas. Raidė priekyje – kad YAML jo nepalaikytų skaičiumi
+          - { name: id, label: Identifikatorius, widget: hidden, default: 'k-{{uuid_shorter}}' }
   - name: pradzia
     label: Pradžios puslapis
     icon: home

@@ -34,6 +34,11 @@ main > section:last-of-type { flex-grow: 1; }
 /* Nėra nei darbų, nei faktų: ženklo nėra, tekstas – per visą plotį */
 @media (min-width: 48rem) { .virsus--be-zenklo .virsus__tinklas { grid-template-columns: minmax(0, 1fr); } }
 
+/* ---------- Darbų rūšys ---------- */
+/* Pavadinimus rašo vadovas: ilgas lūžta mygtuko ir žymos viduje, o ne išplečia eilutę. Vienos eilutės mygtukas lieka 44 px */
+.atranka button { max-width: 100%; padding-block: .5rem; line-height: 1.25; }
+.atranka button, .zymos li { overflow-wrap: anywhere; }
+
 /* ---------- Vienas darbas, privatumas ---------- */
 /* Skydas be sąrašo (nėra nei vietos, nei metų, nei rūšių): aprašas ar mygtukas neprilimpa prie krašto */
 .faktai > :first-child:not(.sarasas) { margin-top: 1rem; }

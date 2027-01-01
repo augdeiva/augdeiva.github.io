@@ -2,6 +2,16 @@
    /admin. */
 const APRASAS = 'Bandomasis aprašas: gręžtiniai pamatai, keraminių blokelių mūras, šlaitinis stogas su čerpių danga.\n\nDarbai atlikti nuo pamatų iki stogo.';
 
+const kategorijos = (...poros) => poros.map(([pavadinimas, id]) => ({ pavadinimas, id }));
+/** Darbų kategorijos (rūšys). Tikrą sąrašą tvarko vadovas, todėl testuose – savas. „Monolitas“ – kaip pridėta per /admin:
+    identifikatorių sukūrė CMS. Ja, kaip ir dar keliomis, nepažymėtas nė vienas iš DARBAI. */
+export const KATEGORIJOS = kategorijos(
+  ['Namas iki raktų', 'iki-raktu'], ['Pamatai', 'pamatai'], ['Lauko tinklai', 'lauko-tinklai'], ['Mūras', 'muras'], ['Monolitas', 'k-3c1da941'], ['Stogai ir langai', 'stogai'],
+  ['Apšiltinimas', 'apsiltinimas'], ['Fasadai', 'fasadai'], ['Vidaus tinklai', 'vidaus-tinklai'], ['Grindų betonavimas', 'grindys'], ['Tinkavimas', 'tinkavimas'], ['Gerbūvis', 'gerbuvis'],
+);
+export const SESIOLIKA = [...KATEGORIJOS, ...kategorijos(['Terasos', 'k-00000013'], ['Tvoros', 'k-00000014'], ['PVC langai', 'k-00000015'], ['Griovimo darbai', 'k-00000016'])];
+export const ILGOS = [...KATEGORIJOS, ...kategorijos(['Grindų apšiltinimas ir betonavimas gyvenamosiose ir komercinėse patalpose', 'k-00000017'])];
+
 export const DARBAI = [
   { data: '2026-11-20', pavadinimas: 'Pavyzdys: vienbutis namas', vieta: 'Kauno r.', rusys: ['iki-raktu', 'pamatai', 'muras', 'stogai'], etapai: [5, 3, 4, 0], aprasas: APRASAS },
   { data: '2026-08-14', pavadinimas: 'Pavyzdys: sandėliavimo pastatas', vieta: 'Kaunas', rusys: ['iki-raktu'], etapai: [1, 0, 2] },
@@ -11,11 +21,11 @@ export const DARBAI = [
   { data: '2024-09-12', pavadinimas: 'Pavyzdys: namo pamatai', vieta: 'Kaunas', rusys: ['pamatai'], etapai: [0, 1] },
   { data: '2024-06-05', pavadinimas: 'Pavyzdys: grindų betonavimas', vieta: 'Kaunas', rusys: ['grindys'], etapai: [1] },
 ];
-/** Ilgiausia, ko galima tikėtis: pavadinimas, vieta ir visos darbų rūšys. */
+/** Ilgiausia, ko galima tikėtis: pavadinimas, vieta ir visos darbų rūšys, tarp jų ir labai ilgo pavadinimo. */
 export const ILGAS = {
   data: '2026-12-01', pavadinimas: 'Pavyzdys: dviejų aukštų gyvenamasis namas su garažu, dengta terasa ir atskiru ūkiniu pastatu prie miško',
   vieta: 'Vandžiogalos seniūnija, Kauno rajono savivaldybė, Kauno apskritis', etapai: [5, 4, 3, 2, 1],
-  rusys: ['iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'stogai', 'apsiltinimas', 'fasadai', 'vidaus-tinklai', 'grindys', 'tinkavimas', 'gerbuvis'], aprasas: APRASAS,
+  rusys: ILGOS.map((k) => k.id), aprasas: APRASAS,
 };
 /** Mažiausiai, kiek leidžia /admin: be vietos, rūšių ir aprašo. */
 export const TRUMPAS = { data: '2026-10-10', pavadinimas: 'Pavyzdys: rūsys', etapai: [2] };

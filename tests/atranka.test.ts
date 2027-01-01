@@ -1,13 +1,30 @@
-/* Kuris darbas rodomas viršuje ir kokie rūšių mygtukai */
+/* Kuris darbas rodomas viršuje, kaip skaitomas vadovo kategorijų sąrašas ir kokie rūšių mygtukai */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RUSYS, atrankosRusys, darbuAprasas, gretimi, pradziosDarbai, virsausDarbas, type Rusis } from '../src/lib/atranka.ts';
+import { atrankosRusys, darbuAprasas, gretimi, pradziosDarbai, sudarytiRusis, virsausDarbas, type Rusis } from '../src/lib/atranka.ts';
+import { KATEGORIJOS } from './pavyzdziai/darbai.mjs';
 
-const rusis = (id: Rusis['id']): Rusis => RUSYS.find((r) => r.id === id) as Rusis;
-const d = (id: string, ...rusys: Rusis['id'][]): { id: string; rusys: Rusis[] } => ({ id, rusys: rusys.map(rusis) });
+const { rusys: RUSYS, pastabos: PASTABOS } = sudarytiRusis(KATEGORIJOS);
+const rusis = (id: string): Rusis => { const r = RUSYS.find((x) => x.id.includes(id)); assert.ok(r, id); return r; };
+const d = (id: string, ...rusys: string[]): { id: string; rusys: Rusis[] } => ({ id, rusys: rusys.map(rusis) });
 
-test('darbų rūšys: adresuose matomi id nekeičiami', () => {
-  assert.deepEqual(RUSYS.map((r) => r.id), ['iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'stogai', 'apsiltinimas', 'fasadai', 'vidaus-tinklai', 'grindys', 'tinkavimas', 'gerbuvis']);
+test('kategorijų sąrašas: tvarka ir identifikatoriai – kaip faile, adresas – iš pavadinimo', () => {
+  assert.deepEqual(PASTABOS, []);
+  assert.deepEqual(RUSYS.map((r) => [r.vardas, ...r.id]), KATEGORIJOS.map((k) => [k.pavadinimas, k.id]));
+  assert.deepEqual(RUSYS.map((r) => r.adresas), ['namas-iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'monolitas', 'stogai-ir-langai', 'apsiltinimas', 'fasadai', 'vidaus-tinklai', 'grindu-betonavimas', 'tinkavimas', 'gerbuvis']);
+});
+
+test('netvarkingas kategorijų sąrašas: kas netinka – praleidžiama ir paaiškinama', () => {
+  const s = (...eilutes: [string, string][]): string[] => {
+    const { rusys, pastabos } = sudarytiRusis(eilutes.map(([pavadinimas, id]) => ({ pavadinimas, id })));
+    return [...rusys.map((r) => `${r.vardas} [${r.id.join(' ')}] #${r.adresas}`), ...pastabos];
+  };
+  assert.deepEqual(s(), ['sąrašas tuščias – darbai rodomi be žymų ir mygtukų']);
+  assert.deepEqual(s(['', 'a'], ['Mūras', '']), ['1-a eilutė be pavadinimo – praleidžiama', '2-a eilutė „Mūras“ be identifikatoriaus – praleidžiama']);
+  // Pasikartojimu pažymėti darbai priklauso pirmajai: lankytojui tai ta pati rūšis
+  assert.deepEqual(s(['Mūras', 'a'], ['Stogai', 'b'], ['MŪRAS', 'c']), ['Mūras [a c] #muras', 'Stogai [b] #stogai', '„MŪRAS“ sąraše pasikartoja – rodoma pirmoji']);
+  assert.deepEqual(s(['Mūras', 'a'], ['Stogai', 'a']), ['Mūras [a] #muras', '„Stogai“ identifikatorius „a“ jau priklauso kategorijai „Mūras“ – praleidžiama']);
+  assert.deepEqual(s(['№', 'k-1'], ['™', 'k-2']), ['№ [k-1] #k-1', '™ [k-2] #k-2'], 'be lotyniškų raidžių – ne tas pats pavadinimas');
 });
 
 test('viršaus darbas: pasirinktas → naujausias → nieko', () => {
@@ -44,8 +61,8 @@ test('gretimi darbai – sąrašo tvarka, ratu; kai darbų du – tik kitas', ()
   assert.deepEqual(g(darbai.slice(0, 1), 'a'), [undefined, undefined]);
 });
 
-test('rūšių mygtukai: tik esamos rūšys, statybos eilės tvarka; kai atsirinkti nėra ko – jokių', () => {
-  const vardai = (...darbai: ReturnType<typeof d>[]): string => atrankosRusys(darbai).map((r) => r.id).join(' ');
+test('rūšių mygtukai: tik esamos rūšys, vadovo sąrašo tvarka; kai atsirinkti nėra ko – jokių', () => {
+  const vardai = (...darbai: ReturnType<typeof d>[]): string => atrankosRusys(RUSYS, darbai).map((r) => r.id).join(' ');
   assert.equal(vardai(d('a', 'stogai', 'muras'), d('b', 'pamatai')), 'pamatai muras stogai');
   assert.equal(vardai(d('a', 'stogai'), d('b', 'stogai')), '', 'viena rūšis');
   assert.equal(vardai(d('a', 'stogai'), d('b')), '', 'viena rūšis ir darbas be rūšių');
@@ -53,9 +70,12 @@ test('rūšių mygtukai: tik esamos rūšys, statybos eilės tvarka; kai atsirin
   assert.equal(vardai(d('a', 'stogai', 'muras'), d('b', 'muras', 'stogai')), '', 'visi darbai turi tas pačias rūšis');
   assert.equal(vardai(d('a', 'stogai', 'muras'), d('b', 'muras')), 'muras stogai');
   assert.equal(vardai(), '');
+  const darbai = [d('a', 'stogai', 'muras'), d('b', 'pamatai')];
+  assert.equal(atrankosRusys(RUSYS.toReversed(), darbai).map((r) => r.id).join(' '), 'stogai muras pamatai', 'pakeitus sąrašo tvarką');
+  assert.deepEqual(atrankosRusys([], [d('a'), d('b')]), []);
 });
 
 test('darbų puslapio aprašymas paieškai', () => {
-  assert.equal(darbuAprasas([d('a', 'stogai', 'muras'), d('b', 'iki-raktu')], 'Kaunas'), 'Atlikti objektai: namas iki raktų, mūras, stogai ir langai. Kaunas');
-  assert.equal(darbuAprasas([d('a')], ''), 'Atlikti objektai.');
+  assert.equal(darbuAprasas(RUSYS, [d('a', 'stogai', 'muras'), d('b', 'iki-raktu')], 'Kaunas'), 'Atlikti objektai: namas iki raktų, mūras, stogai ir langai. Kaunas');
+  assert.equal(darbuAprasas(RUSYS, [d('a')], ''), 'Atlikti objektai.');
 });

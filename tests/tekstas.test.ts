@@ -7,7 +7,7 @@ import { after, test } from 'node:test';
 import YAML from 'yaml';
 import { arData, ilgaData, siandienLietuvoje } from '../src/lib/datos.ts';
 import { patirtis } from '../src/lib/patirtis.ts';
-import { adresas, istrauka, kiekis, nuotrauku, pastraipos, tarpai } from '../src/lib/tekstas.ts';
+import { adresas, adresui, istrauka, kiekis, mazaja, nuotrauku, pastraipos, tarpai } from '../src/lib/tekstas.ts';
 import { telefonas } from '../src/lib/telefonas.ts';
 
 const TURINYS = mkdtempSync(path.join(tmpdir(), 'ad-tekstas-'));
@@ -37,6 +37,8 @@ test('datos', () => {
 test('tekstai', () => {
   assert.deepEqual([1, 2, 10, 11, 21, 22, 112].map(nuotrauku), ['1 nuotrauka', '2 nuotraukos', '10 nuotraukų', '11 nuotraukų', '21 nuotrauka', '22 nuotraukos', '112 nuotraukų']);
   assert.equal(kiekis(12, 'darbas', 'darbai', 'darbų'), '12 darbų');
+  assert.deepEqual(['Grindų betonavimas', ' ĄČĘĖĮŠŲŪŽ – 2 ', 'Stogai/langai', '№'].map(adresui), ['grindu-betonavimas', 'aceeisuuz-2', 'stogai-langai', '']);
+  assert.deepEqual(['Stogai ir langai', 'Šildymas', 'PVC langai', 'iki raktų'].map(mazaja), ['stogai ir langai', 'šildymas', 'PVC langai', 'iki raktų']);
   assert.deepEqual(pastraipos('Viena.\n\nDvi.\nTrys. \n'), ['Viena.', 'Dvi.', 'Trys.']);
   assert.equal(istrauka('Trumpas tekstas.'), 'Trumpas tekstas.');
   assert.equal(istrauka(`${'Žodis '.repeat(15)}galas. Kitas ${'sakinys '.repeat(20)}`), `${'Žodis '.repeat(15)}galas.`);

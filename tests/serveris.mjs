@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { kurti } from './kurti.mjs';
 
-const VARIANTAI = ['be-darbu', 'vienas', 'trys', 'vienos-rusies', 'ilgas', 'dvylika', 'be-kontaktu', 'vienas-faktas', 'ilgi-faktai', 'be-faktu', 'po-viena', 'viena-foto', 'du'];
+const VARIANTAI = ['be-darbu', 'vienas', 'trys', 'vienos-rusies', 'ilgas', 'dvylika', 'be-kontaktu', 'vienas-faktas', 'ilgi-faktai', 'be-faktu', 'po-viena', 'viena-foto', 'du', 'sesiolika', 'netvarkingos-kategorijos', 'be-kategoriju'];
 const SAVARANKISKI = ['ilgas', 'po-viena', 'viena-foto', 'du'];
 const [{ aplinka }] = await Promise.all([kurti('pilnas', 'ekranai', process.argv[3] !== 'tvarkingas'), kurti('tikras', 'ekranai-tikras'), ...VARIANTAI.map((v) => kurti(v, `ekranai-${v}`))]);
 for (const v of VARIANTAI) {

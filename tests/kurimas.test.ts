@@ -10,7 +10,7 @@ import { domenoVardas } from '../src/lib/adresas.ts';
 import type { EilesDarbas } from '../src/lib/eile.ts';
 import { DOMENAS_IKI, type Rusis } from './bandomasis-turinys.mjs';
 import { kurti as kurtiSvetaine } from './kurti.mjs';
-import { DARBAI, ILGAS, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
+import { DARBAI, ILGAS, ILGOS, SESIOLIKA, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
 
 sharp.cache(false);
 
@@ -77,6 +77,9 @@ const faktai = (html: string): string[] => [...dalis(html, 'ul', 'class="virsus_
 const virsaus = (html: string): string => html.slice(html.indexOf('<section class="virsus'), html.indexOf('</section>'));
 const mygtukai = (h: string): string[] => [...h.matchAll(/<a class="mygtukas[^"]*" href="([^"]+)"/g)].map((m) => m[1] ?? '');
 const korteles = (html: string): string[] => [...html.matchAll(/<li class="darbas"[^>]*>\s*<a href="\/darbai\/([^/]+)\/"/g)].map((m) => m[1] ?? '');
+const rusiuMygtukai = (html: string): string[] => [...html.matchAll(/<button [^>]*data-rusis="([^"]*)"[^>]*>([^<]*)</g)].map((m) => `${m[2]} #${m[1]}`);
+/** Darbų sąrašo kortelių žymos, iš viršaus. */
+const zymos = (html: string): string[] => html.split('<li class="darbas"').slice(1).map((k) => [...k.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]).join(', '));
 const aprasymas = (html: string): string => /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
 
 test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai', async () => {
@@ -100,16 +103,17 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.deepEqual(korteles(visi), [
     ...DARBAI.map(id), '2023-05-09-pasukta', '2023-05-08-stacios', '2023-05-07-placios', '2023-05-06-maza', '2023-05-05-dalis-sugadinta', '2023-05-01-be-datos', 'be-datos-visai', 'objektas-be-datos',
   ], 'naujausi pirmi; be datos – pagal dieną iš katalogo vardo, o jos nesant – gale; be pavadinimo, be nuotraukų ir sugadinti – praleisti');
-  assert.deepEqual([...visi.matchAll(/data-rusis="([^"]*)"/g)].map((m) => m[1]), ['', 'iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'stogai', 'fasadai', 'grindys'], 'tik esamos rūšys');
+  assert.deepEqual(rusiuMygtukai(visi), ['Visi #', 'Namas iki raktų #namas-iki-raktu', 'Pamatai #pamatai', 'Lauko tinklai #lauko-tinklai', 'Mūras #muras', 'Stogai ir langai #stogai-ir-langai', 'Fasadai #fasadai', 'Grindų betonavimas #grindu-betonavimas'], 'tik rūšys, kurių darbų yra');
+  assert.match(visi, /data-rusis="stogai-ir-langai" data-id="stogai"/, 'senesnėse nuorodose – identifikatorius');
   assert.match(visi, /<div class="atranka js-only"/);
-  assert.match(visi, /data-rusys="iki-raktu pamatai muras stogai"/);
-  assert.equal(aprasymas(visi), 'Atlikti objektai: namas iki raktų, pamatai, lauko tinklai, mūras, stogai ir langai, fasadai, grindys. Kauno r.');
+  assert.match(visi, /data-rusys="namas-iki-raktu pamatai muras stogai-ir-langai"/);
+  assert.equal(aprasymas(visi), 'Atlikti objektai: namas iki raktų, pamatai, lauko tinklai, mūras, stogai ir langai, fasadai, grindų betonavimas. Kauno r.');
   assert.deepEqual(skyriai(visi), ['kontaktai'], 'paskambinti galima ir iš darbų puslapio');
   assert.match(puslapis('404.html'), /href="\/darbai\/">Darbai<\/a>/);
 
   for (const x of [
     '2023-05-04-be-pavadinimo: nėra pavadinimo', '2023-05-03-be-nuotrauku: nėra nė vienos tinkamos nuotraukos', '2023-05-02-sugadintas: nėra nė vienos',
-    'dalis-sugadinta/nukirsta.jpg: nuotraukos nepavyko perskaityti', 'dalis-sugadinta/nera.webp: nerastas nuotraukos failas', 'nežinoma darbų rūšis „tokios-nera“',
+    'dalis-sugadinta/nukirsta.jpg: nuotraukos nepavyko perskaityti', 'dalis-sugadinta/nera.webp: nerastas nuotraukos failas', 'dalis-sugadinta: kategorijos „tokios-nera“ sąraše nėra',
     '2023-04-01-ne-yaml/index.yml nepavyko perskaityti', '2023-03-01-tuscias-katalogas: nėra failo index.yml', 'be-datos-visai: netinkama data „vakar“',
   ]) assert.ok(isvestis.includes(x), x);
   // Darbas be datos – įprasta būsena: metų nėra, įspėjimo taip pat; katalogo diena lankytojui nerodoma
@@ -275,8 +279,42 @@ test('darbas be vietos, aprašo ir rūšių; kontaktuose nėra telefono; faktų 
 
 test('ilgiausi tekstai: visos rūšys, ilga vieta', async () => {
   const { puslapis } = await kurti('ilgas');
-  assert.equal([...puslapis(`darbai/${id(ILGAS)}/`).matchAll(/<ul class="zymos">[\s\S]*?<\/ul>/g)][0]?.[0].split('<li').length, 12);
-  assert.equal([...puslapis('darbai/').matchAll(/data-rusis="[^"]+"/g)].length, 11);
+  assert.equal([...puslapis(`darbai/${id(ILGAS)}/`).matchAll(/<ul class="zymos">[\s\S]*?<\/ul>/g)][0]?.[0].split('<li').length, ILGOS.length + 1);
+  assert.equal(rusiuMygtukai(puslapis('darbai/')).length, ILGOS.length + 1);
+});
+
+test('šešiolika kategorijų: mygtukai ir žymos – sąrašo tvarka', async () => {
+  const { puslapis, isvestis } = await kurti('sesiolika');
+  const visi = puslapis('darbai/');
+  assert.deepEqual(rusiuMygtukai(visi).map((m) => m.split(' #')[0]), ['Visi', ...SESIOLIKA.map((k) => k.pavadinimas)]);
+  assert.ok(zymos(visi).includes('Namas iki raktų, Vidaus tinklai'), 'darbe pažymėta atvirkščiai');
+  assert.match(aprasymas(visi), /, gerbūvis, terasos, tvoros, PVC langai, griovimo darbai\. Kauno r\.$/);
+  assert.doesNotMatch(isvestis, /\[turinys\]/);
+});
+
+test('netvarkingas kategorijų sąrašas: svetainė susikuria, netinkamos eilutės praleidžiamos su įspėjimu', async () => {
+  const { puslapis, isvestis } = await kurti('netvarkingos-kategorijos');
+  const visi = puslapis('darbai/');
+  assert.deepEqual(rusiuMygtukai(visi), ['Visi #', 'Mūras #muras', 'Pamatai #pamatai', '№ #k-zenklas'], 'be kategorijos be darbų');
+  assert.deepEqual(zymos(visi), ['Mūras', 'Mūras', 'Pamatai', '', '№'], 'pasikartojimu pažymėtas darbas – prie pirmosios; ištrintos kategorijos žymos nėra');
+  assert.deepEqual(korteles(visi).length, 5);
+  for (const x of [
+    '2-a eilutė be pavadinimo', '3-a eilutė „Be identifikatoriaus“ be identifikatoriaus', '4-a eilutė be pavadinimo', '5-a eilutė be pavadinimo', '„mūras“ sąraše pasikartoja',
+    '„Tas pats identifikatorius“ identifikatorius „pamatai“ jau priklauso kategorijai „Pamatai“', `${id(DARBAI[2]!)}: kategorijos „istrinta“ sąraše nėra`, `${id(DARBAI[3]!)}: kategorijos „istrinta“ sąraše nėra`,
+  ]) assert.ok(isvestis.includes(x), x);
+});
+
+test('kategorijų sąrašas tuščias arba sugadintas: nėra nei žymų, nei mygtukų, bet darbai – visi', async () => {
+  for (const [variantas, darbu] of [['be-kategoriju', DARBAI.length], ['sugadintos-kategorijos', 2]] as const) {
+    const { puslapis, isvestis } = await kurti(variantas);
+    const visi = puslapis('darbai/');
+    assert.equal(korteles(visi).length, darbu);
+    for (const h of [visi, puslapis(''), puslapis(`darbai/${id(DARBAI[0]!)}/`)]) assert.doesNotMatch(h, /data-rusis|class="atranka|class="zymos"|Atlikti darbai/, variantas);
+    assert.equal(aprasymas(visi), 'Atlikti objektai. Kauno r.');
+    assert.match(isvestis, /darbų kategorijos: sąrašas tuščias/);
+    assert.equal(/kategorijos\.yml nepavyko perskaityti/.test(isvestis), variantas === 'sugadintos-kategorijos');
+    assert.doesNotMatch(isvestis, /sąraše nėra/, 'prie kiekvieno darbo nekartojama');
+  }
 });
 
 test('faktai: vienas; nė vieno; netinkami metai laikomi neįrašytais', async () => {

@@ -1,5 +1,5 @@
-/* Darbų rūšių mygtukai (DarbuSarasas.astro). Pasirinkta rūšis įrašoma į adresą („/darbai/#stogai“) ir iš jo perskaitoma,
-   todėl nuorodą į vienos rūšies darbus galima nusiųsti. */
+/* Darbų rūšių mygtukai (DarbuSarasas.astro). Pasirinkta rūšis įrašoma į adresą („/darbai/#stogai-ir-langai“) ir iš jo
+   perskaitoma, todėl nuorodą į vienos rūšies darbus galima nusiųsti. */
 import { kiekis } from '../lib/tekstas.ts';
 
 const mygtukai = [...document.querySelectorAll<HTMLButtonElement>('[data-rusis]')];
@@ -13,8 +13,13 @@ function rodyti(rusis: string): void {
   const vardas = mygtukai.find((m) => m.dataset['rusis'] === rusis)?.textContent ?? '';
   if (pranesimas) pranesimas.textContent = `${vardas}. Rodoma: ${kiekis(korteles.filter((k) => !k.hidden).length, 'darbas', 'darbai', 'darbų')}`;
 }
-/** Nežinoma ar nebeesanti rūšis adrese – rodomi visi. */
-const isAdreso = (): string => mygtukai.find((m) => m.dataset['rusis'] === location.hash.slice(1))?.dataset['rusis'] ?? '';
+/** Adrese – pavadinimas arba, kaip senesnėse nuorodose („#stogai“), identifikatorius. Nežinoma ar nebeesanti rūšis –
+    rodomi visi. */
+function isAdreso(): string {
+  const a = location.hash.slice(1);
+  const m = mygtukai.find((x) => x.dataset['rusis'] === a) ?? mygtukai.find((x) => x.dataset['id']?.split(' ').includes(a));
+  return m?.dataset['rusis'] ?? '';
+}
 
 for (const m of mygtukai) {
   m.addEventListener('click', () => {

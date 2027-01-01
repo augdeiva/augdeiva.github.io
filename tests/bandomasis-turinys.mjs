@@ -5,7 +5,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import YAML from 'yaml';
-import { APIE, DARBAI, ILGAS, KONTAKTAI, PASLAUGOS, PRADZIA, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
+import { APIE, DARBAI, ILGAS, ILGOS, KATEGORIJOS, KONTAKTAI, PASLAUGOS, PRADZIA, SESIOLIKA, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
 import { piesinys } from './pavyzdziai/statyba.mjs';
 
 /** Telefono įrašyti duomenys: fotografavimo vieta (GPS), modelis ir pasukimas. */
@@ -16,7 +16,8 @@ export const DOMENAS_IKI = '2099-12-29';
 
 const vienaFoto = (d) => ({ ...d, etapai: d.etapai.slice(0, 1) });
 
-/** Turinio variantai: kuo jie skiriasi nuo įprasto (septyni darbai, dešimt paslaugų, viskas užpildyta). */
+/** Turinio variantai: kuo jie skiriasi nuo įprasto (septyni darbai, dvylika darbų kategorijų, dešimt paslaugų, viskas
+    užpildyta). */
 const VARIANTAI = {
   pilnas: {},
   // Paleidimo diena: užpildyta viskas, tik darbų dar nėra
@@ -25,7 +26,7 @@ const VARIANTAI = {
   trys: { darbai: DARBAI.slice(0, 3), pradzia: { darbas: id(DARBAI[2]) }, paslaugos: PASLAUGOS.slice(0, 6) },
   // Visi darbai vienos rūšies; viršuje pasirinktas darbas ištrintas; nėra nei paslaugų, nei „Apie mus“
   'vienos-rusies': { darbai: [DARBAI[5], { ...DARBAI[4], rusys: ['pamatai'] }], pradzia: { darbas: '2020-01-01-istrintas' }, paslaugos: [], apie: {} },
-  ilgas: { darbai: [ILGAS, TRUMPAS, ...DARBAI.slice(0, 2)], pradzia: { vietove: 'Kaunas, Jonava, Kėdainiai ir Raseiniai', apreptis: 'Dirbame visoje Lietuvoje ir Latvijoje' } },
+  ilgas: { kategorijos: ILGOS, darbai: [ILGAS, TRUMPAS, ...DARBAI.slice(0, 2)], pradzia: { vietove: 'Kaunas, Jonava, Kėdainiai ir Raseiniai', apreptis: 'Dirbame visoje Lietuvoje ir Latvijoje' } },
   dvylika: { darbai: [], paslaugos: PASLAUGOS, kontaktai: { epastas: '', vardas: '', pareigos: '' } },
   'be-kontaktu': { darbai: [TRUMPAS], pradzia: { vietove: '', apreptis: '', patirtis_nuo: '' }, kontaktai: { telefonas: '', buveine: '' } },
   'vienas-faktas': { darbai: [], pradzia: { vietove: '', apreptis: '' } },
@@ -38,6 +39,20 @@ const VARIANTAI = {
   du: { darbai: [vienaFoto(DARBAI[0]), DARBAI[1]] },
   simtas: { darbai: Array.from({ length: 100 }, (_, i) => (i ? { ...vienaFoto(DARBAI[1]), data: new Date(Date.UTC(2026, 9, 31 - i)).toISOString().slice(0, 10) } : vienaFoto(DARBAI[0]))) },
   'be-faktu': { darbai: [], pradzia: { vietove: null, apreptis: '', patirtis_nuo: 'nuo 2010 metų' } },
+  // Šešiolika kategorijų, kiekviena – su darbu
+  sesiolika: { kategorijos: SESIOLIKA, darbai: [...DARBAI, TRUMPAS].map((d, i) => ({ ...vienaFoto(d), rusys: [SESIOLIKA[i + 8].id, SESIOLIKA[i].id] })) },
+  // Viskas, kas sąraše gali būti ne taip: eilutė be pavadinimo, be identifikatoriaus ir ne eilutė, du vienodi pavadinimai
+  // (antruoju irgi pažymėtas darbas), du vienodi identifikatoriai, pavadinimas be lotyniškų raidžių; viena kategorija ištrinta
+  'netvarkingos-kategorijos': {
+    kategorijos: [
+      { pavadinimas: 'Mūras', id: 'muras' }, { id: 'be-pavadinimo' }, { pavadinimas: 'Be identifikatoriaus' }, 'tekstas', null, { pavadinimas: 'Pamatai', id: 'pamatai' },
+      { pavadinimas: ' mūras ', id: 'k-antras' }, { pavadinimas: 'Tas pats identifikatorius', id: 'pamatai' }, { pavadinimas: '№', id: 'k-zenklas' }, { pavadinimas: 'Be darbų', id: 'k-tuscia' },
+    ],
+    darbai: [['muras', 'k-antras'], ['k-antras'], ['istrinta', 'pamatai'], ['istrinta'], ['k-zenklas', 'be-pavadinimo']].map((rusys, i) => ({ ...vienaFoto(DARBAI[i]), rusys })),
+  },
+  // Kategorijos ištrintos visos: tokį failą palieka CMS
+  'be-kategoriju': { kategorijos: '{}\n' },
+  'sugadintos-kategorijos': { kategorijos: 'sarasas: {ne yaml', darbai: DARBAI.slice(0, 2).map(vienaFoto) },
 };
 
 /** @typedef {keyof typeof VARIANTAI | 'tuscias' | 'tikras'} Rusis – tuscias: neužpildyta nieko, o keli laukai netinkami;
@@ -70,6 +85,7 @@ export async function paruostiTurini(rusis, vardas = rusis, netvarkingi = false)
   rasyti('data/apie.yml', v.apie ?? APIE);
   rasyti('data/kontaktai.yml', { ...KONTAKTAI, ...v.kontaktai });
   rasyti('data/nustatymai.yml', { domenas_iki: DOMENAS_IKI });
+  rasyti('data/kategorijos.yml', typeof v.kategorijos === 'string' ? v.kategorijos : { sarasas: v.kategorijos ?? KATEGORIJOS });
   await Promise.all((v.darbai ?? DARBAI).map(async (d, i) => {
     const { etapai, ...laukai } = d;
     const katalogas = path.join(saknis, 'darbai', id(d));

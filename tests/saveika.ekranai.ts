@@ -43,7 +43,7 @@ test.describe('rūšių mygtukai', () => {
     await page.getByRole('button', { name: 'Stogai ir langai' }).click();
     await expect(rodoma).toHaveText(/^Stogai ir langai\. Rodoma: 3 darbai$/);
     expect((await vardai(page)).slice(0, 2)).toEqual(suRusimi('stogai'));
-    expect(new URL(page.url()).hash).toBe('#stogai');
+    expect(new URL(page.url()).hash).toBe('#stogai-ir-langai');
     await expect(page.getByRole('button', { name: 'Mūras' })).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Visi' }).click();
     expect(page.url()).toMatch(/\/darbai\/$/);
@@ -51,6 +51,15 @@ test.describe('rūšių mygtukai', () => {
     // Pakeistas adresas atsirenka iškart; nežinoma rūšis – rodomi visi
     await page.evaluate(() => { location.hash = '#fasadai'; });
     await expect(page.locator('.darbas:visible')).toHaveCount(1);
+    // Iki kategorijas perimant vadovui adrese buvo identifikatoriai – tokios nuorodos veikia toliau
+    for (const [adresas, vardas, r] of [['stogai', 'Stogai ir langai', 'stogai'], ['stogai-ir-langai', 'Stogai ir langai', 'stogai'], ['iki-raktu', 'Namas iki raktų', 'iki-raktu'], ['pamatai', 'Pamatai', 'pamatai'], ['grindys', 'Grindų betonavimas', 'grindys'], ['grindu-betonavimas', 'Grindų betonavimas', 'grindys']] as const) {
+      await page.goto(`/darbai/#${adresas}`);
+      await expect(page.getByRole('button', { name: vardas, exact: true }), adresas).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.atranka [aria-pressed="true"]')).toHaveCount(1);
+      const rodomi = await vardai(page);
+      expect(rodomi.filter((v) => v.startsWith('Pavyzdys')), adresas).toEqual(suRusimi(r));
+      expect(rodomi.length).toBeLessThan(await page.locator('.darbas').count());
+    }
     // Taip pat ir rūšys, kurių nebėra: jų adresas galėjo likti kieno nors žinutėje
     for (const sena of ['tokios-nera', 'tinklai', 'betonavimas', 'perdangos']) {
       await page.goto('/darbai/#muras');

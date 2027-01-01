@@ -1,22 +1,34 @@
-/* Kurie darbai kur rodomi. Čia – tik taisyklės, be failų: jas tikrina tests/atranka.test.ts. */
+/* Kurie darbai kur rodomi ir kokios jų rūšys. Čia – tik taisyklės, be failų: jas tikrina tests/atranka.test.ts. */
+import { adresui, mazaja } from './tekstas.ts';
 
-/** Darbų rūšys. `id` įrašomas į darbo failą ir matomas adrese (/darbai/#stogai), todėl nekeičiamas; `vardas` – keičiamas
-    (kartu su public/admin/config.yml). Tvarka – kaip kyla pastatas; „Namas iki raktų“ – visada pirma: ji skirta
-    objektui, kuriame padaryta viskas. */
-export const RUSYS = [
-  { id: 'iki-raktu', vardas: 'Namas iki raktų' },
-  { id: 'pamatai', vardas: 'Pamatai' },
-  { id: 'lauko-tinklai', vardas: 'Lauko tinklai' },
-  { id: 'muras', vardas: 'Mūras' },
-  { id: 'stogai', vardas: 'Stogai ir langai' },
-  { id: 'apsiltinimas', vardas: 'Apšiltinimas' },
-  { id: 'fasadai', vardas: 'Fasadai' },
-  { id: 'vidaus-tinklai', vardas: 'Vidaus tinklai' },
-  { id: 'grindys', vardas: 'Grindys' },
-  { id: 'tinkavimas', vardas: 'Tinkavimas' },
-  { id: 'gerbuvis', vardas: 'Gerbūvis' },
-] as const;
-export type Rusis = (typeof RUSYS)[number];
+/** Darbų rūšis; vadovui ir /admin lange – „kategorija“. Sąrašą tvarko jis pats (src/data/kategorijos.yml), o jo tvarka
+    rūšys rodomos ir svetainėje. */
+export interface Rusis {
+  /** Identifikatoriai, kuriais ji pažymėta darbų failuose: savas ir to paties pavadinimo pasikartojimų. Nekeičiami. */
+  id: readonly string[];
+  vardas: string;
+  /** Adreso galas („/darbai/#stogai-ir-langai“) – iš pavadinimo; tarp rūšių nesikartoja. */
+  adresas: string;
+}
+
+/** Rūšys iš vadovo sąrašo. Netinkama eilutė praleidžiama, o `pastabos` pasako, kodėl. Du vienodi pavadinimai lankytojui –
+    ta pati rūšis, todėl rodoma pirmoji, o pasikartojimu pažymėti darbai priskiriami jai. */
+export function sudarytiRusis(eilutes: readonly { id: string; pavadinimas: string }[]): { rusys: Rusis[]; pastabos: string[] } {
+  const rusys: (Rusis & { id: string[] })[] = [];
+  const pastabos: string[] = [];
+  if (!eilutes.length) pastabos.push('sąrašas tuščias – darbai rodomi be žymų ir mygtukų');
+  for (const [i, { id, pavadinimas }] of eilutes.entries()) {
+    const sena = rusys.find((r) => r.id.includes(id));
+    if (!pavadinimas || !adresui(id)) { pastabos.push(`${i + 1}-a eilutė ${pavadinimas ? `„${pavadinimas}“ be identifikatoriaus` : 'be pavadinimo'} – praleidžiama`); continue; }
+    if (sena) { pastabos.push(`„${pavadinimas}“ identifikatorius „${id}“ jau priklauso kategorijai „${sena.vardas}“ – praleidžiama`); continue; }
+    // Pavadinime gali nebūti nė vienos lotyniškos raidės ar skaitmens
+    const adresas = adresui(pavadinimas) || adresui(id);
+    const tokiaPat = rusys.find((r) => r.adresas === adresas);
+    if (tokiaPat) { pastabos.push(`„${pavadinimas}“ sąraše pasikartoja – rodoma pirmoji`); tokiaPat.id.push(id); continue; }
+    rusys.push({ id: [id], vardas: pavadinimas, adresas });
+  }
+  return { rusys, pastabos };
+}
 
 interface Atrenkamas { id: string; rusys: readonly Rusis[] }
 
@@ -42,15 +54,16 @@ export function gretimi<T extends Atrenkamas>(darbai: readonly T[], id: string):
   return { ankstesnis: darbai.length > 2 ? darbai.at(i - 1) : undefined, kitas: darbai[(i + 1) % darbai.length] };
 }
 
-const esamos = (darbai: readonly Atrenkamas[]): Rusis[] => RUSYS.filter((r) => darbai.some((d) => d.rusys.includes(r)));
+const esamos = (visos: readonly Rusis[], darbai: readonly Atrenkamas[]): Rusis[] =>
+  visos.filter((r) => darbai.some((d) => d.rusys.some((x) => x.adresas === r.adresas)));
 
-/** Rūšių mygtukai: tik rūšys, kurių darbų yra. Kai rūšis viena arba kiekvienas darbas turi jas visas, atsirinkti nėra
-    ko – mygtukų nėra. */
-export function atrankosRusys(darbai: readonly Atrenkamas[]): Rusis[] {
-  const rusys = esamos(darbai);
+/** Rūšių mygtukai: tik rūšys, kurių darbų yra, sąrašo (`visos`) tvarka. Kai rūšis viena arba kiekvienas darbas turi jas
+    visas, atsirinkti nėra ko – mygtukų nėra. */
+export function atrankosRusys(visos: readonly Rusis[], darbai: readonly Atrenkamas[]): Rusis[] {
+  const rusys = esamos(visos, darbai);
   return rusys.length > 1 && darbai.some((d) => d.rusys.length < rusys.length) ? rusys : [];
 }
 
 /** Darbų puslapio aprašymas paieškai: „Atlikti objektai: pamatai, mūras, stogai ir langai. Kaunas“ */
-export const darbuAprasas = (darbai: readonly Atrenkamas[], vietove: string): string =>
-  `${['Atlikti objektai', esamos(darbai).map((r) => r.vardas.toLowerCase()).join(', ')].filter(Boolean).join(': ')}. ${vietove}`.trim();
+export const darbuAprasas = (visos: readonly Rusis[], darbai: readonly Atrenkamas[], vietove: string): string =>
+  `${['Atlikti objektai', esamos(visos, darbai).map((r) => mazaja(r.vardas)).join(', ')].filter(Boolean).join(': ')}. ${vietove}`.trim();

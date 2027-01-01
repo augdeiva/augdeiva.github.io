@@ -5,6 +5,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { z } from 'astro/zod';
 import { TURINYS, ispeti } from './aplinka.ts';
+import { sudarytiRusis, type Rusis } from './atranka.ts';
 import { arMetai } from './patirtis.ts';
 import { telefonas } from './telefonas.ts';
 
@@ -34,6 +35,16 @@ export function pradzia() {
   const tinka = !p.patirtis_nuo || arMetai(p.patirtis_nuo);
   if (!tinka) ispeti(`pradžios puslapis: „patirtis nuo“ turi būti metai, o įrašyta „${p.patirtis_nuo}“ – patirtis nerodoma`);
   return { ...p, patirtis_nuo: tinka ? p.patirtis_nuo : '' };
+}
+
+/** Darbų rūšys vadovo sąrašo tvarka. */
+export function rusys(): Rusis[] {
+  const { sarasas } = skaityti('data/kategorijos.yml', z.object({
+    sarasas: z.array(z.object({ id: tekstas, pavadinimas: tekstas }).catch({ id: '', pavadinimas: '' })).catch([]),
+  }));
+  const r = sudarytiRusis(sarasas);
+  for (const p of r.pastabos) ispeti(`darbų kategorijos: ${p}`);
+  return r.rusys;
 }
 
 export const paslaugos = () => skaityti('data/paslaugos.yml', z.object({ sakinys: tekstas, sarasas: eilutes }));

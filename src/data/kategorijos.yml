@@ -1,0 +1,25 @@
+sarasas:
+  - pavadinimas: Namas iki raktų
+    id: iki-raktu
+  - pavadinimas: Pamatai
+    id: pamatai
+  - pavadinimas: Lauko tinklai
+    id: lauko-tinklai
+  - pavadinimas: Mūras
+    id: muras
+  - pavadinimas: Monolitas
+    id: monolitas
+  - pavadinimas: Stogai ir langai
+    id: stogai
+  - pavadinimas: Apšiltinimas
+    id: apsiltinimas
+  - pavadinimas: Fasadai
+    id: fasadai
+  - pavadinimas: Vidaus tinklai
+    id: vidaus-tinklai
+  - pavadinimas: Grindų betonavimas
+    id: grindys
+  - pavadinimas: Tinkavimas
+    id: tinkavimas
+  - pavadinimas: Gerbūvis
+    id: gerbuvis

@@ -13,7 +13,7 @@ const { darbas: d, lygis: Lygis } = Astro.props;
 const vieta = [adresas(d.vieta), d.metai].filter(Boolean).join(' · ');
 const PLOTIS = '(max-width: 48rem) 92vw, (max-width: 62rem) 46vw, (max-width: 74rem) 31vw, 23rem';
 ---
-<li class="darbas" data-rusys={d.rusys.map((r) => r.id).join(' ')}>
+<li class="darbas" data-rusys={d.rusys.map((r) => r.adresas).join(' ')}>
   <a href={`/darbai/${d.id}/`}>
     <Nuotrauka nuotrauka={d.nuotraukos[0]} alt="" plotis={PLOTIS} />
     <div>

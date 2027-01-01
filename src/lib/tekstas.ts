@@ -28,5 +28,11 @@ export const pastraipos = (t: string): string[] => t.split(/\s*\n\s*/).filter(Bo
 export const tarpai = (t: string): string =>
   t.replace(/(\d) (?=(?:d|m|val|min|mėn|a|p|kv|proc|Eur|eur)\.|€|Eur\b|eur\b|%)/g, '$1\u00a0').replace(/ (?=[–—] )/g, '\u00a0');
 
+/** Adreso dalis iš pavadinimo: „Grindų betonavimas“ → „grindu-betonavimas“. Be lotyniškų raidžių ir skaitmenų – tuščia. */
+export const adresui = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** Pavadinimas sakinio viduryje: „Stogai ir langai“ → „stogai ir langai“, bet „PVC langai“ lieka. */
+export const mazaja = (t: string): string => t.replace(/^\p{Lu}(?!\p{Lu})/u, (r) => r.toLowerCase());
+
 /** Adreso trumpiniai („Kauno r.“, „g. 4“) nenukeliami į kitą eilutę atskirai nuo žodžio. */
 export const adresas = (t: string): string => t.replace(/ (?=(?:al|g|k|r|sav|sen|pr|tak)\.)/g, '\u00a0').replace(/\. (?=\d)/g, '.\u00a0');

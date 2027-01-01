@@ -16,6 +16,7 @@ const PUSLAPIAI = [
 const KITAS_TURINYS = [
   '/be-darbu/', '/be-darbu/darbai/', '/vienas/', '/vienas/darbai/', '/trys/', '/vienos-rusies/', '/ilgas/', '/ilgas/darbai/', '/ilgas/darbas/', '/dvylika/',
   '/be-kontaktu/', '/be-kontaktu/darbas/', '/vienas-faktas/', '/ilgi-faktai/', '/be-faktu/', '/po-viena/', '/po-viena/darbas/', '/du/', '/du/darbas/', '/viena-foto/darbas/',
+  '/sesiolika/darbai/', '/netvarkingos-kategorijos/darbai/', '/be-kategoriju/darbai/', '/be-kategoriju/darbas/',
 ];
 const EKRANAI: [number, number][] = [
   [320, 640], [360, 640], [390, 844], [430, 932], [844, 390], [600, 960], [768, 1024], [820, 1180],
@@ -53,7 +54,7 @@ const patikrinti = (page: Page, lieciamas: boolean) => page.evaluate((tikrintiDy
   }
   // Žodis neperlaužtas per dvi eilutes (jei jame nėra brūkšnelio)
   const lauzyti: string[] = [];
-  for (const h of document.querySelectorAll('h1, h2, h3, .virsus__faktai li, .darbas__vieta, .zymos li, .mygtukas, .sarasas dd')) {
+  for (const h of document.querySelectorAll('h1, h2, h3, .virsus__faktai li, .darbas__vieta, .zymos li, .atranka button, .mygtukas, .sarasas dd')) {
     if (!matomas(h)) continue;
     const tekstai = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
     while (tekstai.nextNode()) {

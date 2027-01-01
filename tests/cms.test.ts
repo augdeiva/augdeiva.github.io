@@ -6,7 +6,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 import YAML from 'yaml';
 import { SVETAINE, domenoVardas } from '../src/lib/adresas.ts';
-import { RUSYS } from '../src/lib/atranka.ts';
 import { REPOZITORIJA } from '../src/lib/github.ts';
 import { arMetai } from '../src/lib/patirtis.ts';
 
@@ -45,8 +44,8 @@ test('vietinės bibliotekų kopijos – tų versijų, kurių prašo CMS', () => 
   }
 });
 
-interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; default?: unknown; dropdown_threshold?: number; fields?: Laukas[] }
-interface Skiltis { name: string; file?: string; folder?: string; slug?: { template: string }; fields: Laukas[] }
+interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; default?: unknown; dropdown_threshold?: number; collection?: string; file?: string; value_field?: string; display_fields?: string[]; collapsed?: boolean; fields?: Laukas[] }
+interface Skiltis { name: string; label: string; file?: string; folder?: string; slug?: { template: string }; fields: Laukas[] }
 const k = YAML.parse(readFileSync(path.join(ADMIN, 'config.yml'), 'utf8')) as {
   backend: { repo: string }; site_url: string; display_url: string; slug: { timezone: string }; collections: [Skiltis]; singletons: Skiltis[];
 };
@@ -59,17 +58,30 @@ test('/admin laukai – tie, kuriuos skaito svetainė', () => {
   assert.deepEqual([k.site_url, k.display_url], [SVETAINE, SVETAINE]);
   const [darbai] = k.collections;
   assert.equal(darbai.folder, 'src/darbai');
-  assert.deepEqual(darbai.fields.find((l) => l.name === 'rusys')?.options, RUSYS.map((r) => ({ value: r.id, label: r.vardas })));
   const schema = kode('src/lib/darbai.ts', 'const DARBAS = z.object({');
   assert.equal(laukai(darbai).length, 6);
   for (const l of laukai(darbai)) assert.match(schema, new RegExp(`^\\s*${l}:`, 'm'), l);
-  assert.deepEqual(k.singletons.map((s) => s.name), ['pradzia', 'paslaugos', 'apie', 'kontaktai', 'nustatymai']);
+  assert.deepEqual(k.singletons.map((s) => s.name), ['kategorijos', 'pradzia', 'paslaugos', 'apie', 'kontaktai', 'nustatymai']);
   for (const s of k.singletons) {
     assert.equal(s.file, `src/data/${s.name}.yml`);
-    assert.ok(existsSync(s.file), s.file);
     const failoSchema = kode('src/lib/duomenys.ts', `data/${s.name}.yml`);
     for (const l of laukai(s)) assert.match(failoSchema, new RegExp(`\\b${l}:`), `${s.name}: ${l}`);
   }
+});
+
+test('darbo kategorijos – iš vadovo sąrašo: faile – identifikatorius, ekrane – pavadinimas', () => {
+  const [darbai] = k.collections;
+  const skiltis = k.singletons.find((s) => s.name === 'kategorijos');
+  const [sarasas] = skiltis?.fields ?? [];
+  assert.deepEqual([skiltis?.label, sarasas?.name, sarasas?.widget, sarasas?.required], ['Darbų kategorijos', 'sarasas', 'list', false]);
+  assert.deepEqual(sarasas?.fields?.map((l) => [l.name, l.widget, l.default]), [['pavadinimas', 'string', undefined], ['id', 'hidden', 'k-{{uuid_shorter}}']]);
+  const l = darbai.fields.find((x) => x.name === 'rusys');
+  assert.deepEqual([l?.label, l?.widget, l?.multiple, l?.required], ['Kategorijos', 'relation', true, false]);
+  assert.deepEqual([l?.collection, l?.file, l?.value_field, l?.display_fields], ['_singletons', 'kategorijos', 'sarasas.*.id', ['sarasas.*.pavadinimas']]);
+  assert.ok((l?.dropdown_threshold ?? 0) >= 20, 'varnelės, o ne išskleidžiamas sąrašas');
+  // Užuominos siunčia į skiltis jų vardais
+  assert.ok(l?.hint?.includes(`skiltyje „${skiltis?.label}“`));
+  assert.ok(sarasas?.hint?.includes(`skiltyje „${darbai.label}“`));
 });
 
 test('darbo data nebūtina ir be numatytosios reikšmės, o sukūrimo diena – katalogo varde', () => {
@@ -90,7 +102,7 @@ test('sąrašų eilutės (paslaugos, vertybės) – pavadinimas ir sakinys', () 
 });
 
 test('„patirtis nuo“ /admin lange priimami tie patys metai, kuriuos supranta svetainė', () => {
-  const [sablonas = '', paaiskinimas] = k.singletons[0]?.fields.find((l) => l.name === 'patirtis_nuo')?.pattern ?? [];
+  const [sablonas = '', paaiskinimas] = k.singletons.find((s) => s.name === 'pradzia')?.fields.find((l) => l.name === 'patirtis_nuo')?.pattern ?? [];
   assert.match(paaiskinimas ?? '', /tik metus/);
   for (const t of ['2010', '1998', '16', '2010 m.', 'nuo 2010', '20100', '']) assert.equal(new RegExp(sablonas).test(t), arMetai(t), t);
 });

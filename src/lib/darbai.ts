@@ -5,9 +5,9 @@ import path from 'node:path';
 import { z } from 'astro/zod';
 import { TURINYS, ispeti } from './aplinka.ts';
 import { paruosti } from './apdorojimas.ts';
-import { RUSYS, type Rusis } from './atranka.ts';
+import type { Rusis } from './atranka.ts';
 import { arData, type Iso } from './datos.ts';
-import { skaityti, tekstai, tekstas } from './duomenys.ts';
+import { rusys as visosRusys, skaityti, tekstai, tekstas } from './duomenys.ts';
 import type { Nuotrauka } from './nuotraukos.ts';
 
 export interface Darbas {
@@ -20,7 +20,7 @@ export interface Darbas {
   /** Diena, pagal kurią rikiuojama: pabaigos, o jos nesant – sukūrimo (iš katalogo vardo). Lankytojui nerodoma: kada
       darbas įkeltas, nepasako, kada jis baigtas. */
   eile: Iso;
-  /** Nuo nė vienos iki visų, nustatyta tvarka. */
+  /** Nuo nė vienos iki visų, vadovo sąrašo tvarka. */
   rusys: Rusis[];
   /** Bent viena; pirmoji – viršelis. */
   nuotraukos: [Nuotrauka, ...Nuotrauka[]];
@@ -46,8 +46,10 @@ async function darbas(id: string): Promise<Darbas | undefined> {
   }
   const data = arData(d.data) ? d.data : '';
   if (data !== d.data) ispeti(`darbai/${id}: netinkama data „${d.data}“ – darbas rodomas be metų`);
-  const rusys = RUSYS.filter((r) => d.rusys.includes(r.id));
-  for (const r of d.rusys) if (!RUSYS.some((x) => x.id === r)) ispeti(`darbai/${id}: nežinoma darbų rūšis „${r}“ – nerodoma`);
+  const visos = visosRusys();
+  const rusys = visos.filter((r) => r.id.some((x) => d.rusys.includes(x)));
+  // Kai sąrašas tuščias, apie tai jau įspėta – to paties prie kiekvieno darbo nekartojama
+  if (visos.length) for (const r of d.rusys) if (!visos.some((x) => x.id.includes(r))) ispeti(`darbai/${id}: kategorijos „${r}“ sąraše nėra – nerodoma`);
 
   const nuotraukos: Nuotrauka[] = [];
   for (const vardas of d.nuotraukos) {

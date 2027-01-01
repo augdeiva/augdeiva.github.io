@@ -10,7 +10,7 @@ import { darbai, type Darbas } from '../../lib/darbai.ts';
 import { kontaktai } from '../../lib/duomenys.ts';
 import { nuotraukosAlt } from '../../lib/eile.ts';
 import { bendrinimui, didele } from '../../lib/nuotraukos.ts';
-import { adresas, istrauka, pastraipos, tarpai } from '../../lib/tekstas.ts';
+import { adresas, istrauka, mazaja, pastraipos, tarpai } from '../../lib/tekstas.ts';
 
 export const getStaticPaths = async () => (await darbai()).map((d, _, visi) => ({ params: { id: d.id }, props: { d, ...gretimi(visi, d.id) } }));
 interface Props { d: Darbas; ankstesnis?: Darbas; kitas?: Darbas }
@@ -19,7 +19,7 @@ const k = kontaktai();
 /* „Pavadinimas. Vieta, 2026. Atlikti darbai: pamatai, mūras.“ – kai darbas be aprašo */
 const trumpai = [
   d.pavadinimas, [d.vieta, d.metai].filter(Boolean).join(', '),
-  d.rusys.length > 0 && `Atlikti darbai: ${d.rusys.map((r) => r.vardas.toLowerCase()).join(', ')}`,
+  d.rusys.length > 0 && `Atlikti darbai: ${d.rusys.map((r) => mazaja(r.vardas)).join(', ')}`,
 ].filter((x) => typeof x === 'string' && x !== '').map((x) => `${x}${/[.!?]$/.test(String(x)) ? '' : '.'}`).join(' ');
 const yraFaktu = Boolean(d.vieta || d.metai || d.rusys.length);
 const DIDELIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 60vw, 44rem';
