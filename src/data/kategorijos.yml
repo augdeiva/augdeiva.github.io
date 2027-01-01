@@ -23,3 +23,5 @@ sarasas:
     id: tinkavimas
   - pavadinimas: Gerbūvis
     id: gerbuvis
+  - pavadinimas: Keliai ir aikštelės
+    id: keliai
