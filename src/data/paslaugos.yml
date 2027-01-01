@@ -1,7 +1,7 @@
 sakinys: Darbai surašyti ta tvarka, kuria kyla pastatas. Imamės ir visos statybos, ir atskirų etapų. Prireikus padedame pasirūpinti pastato projektu ir visa dokumentacija.
 sarasas:
   - pavadinimas: Pamatai
-    sakinys: Įrengiame pamatus gyvenamiesiems ir komerciniams pastatams.
+    sakinys: Įrengiame juostinius ir plokštuminius pamatus, prireikus juos iškart apšiltiname.
   - pavadinimas: Lauko inžineriniai tinklai
     sakinys: Tiesiame vandentiekio, nuotekų ir elektros tinklus iki pastato.
   - pavadinimas: Mūras
@@ -9,12 +9,12 @@ sarasas:
   - pavadinimas: Stogai ir langai
     sakinys: Įrengiame stogus nuo konstrukcijos iki dangos, montuojame langus.
   - pavadinimas: Stogo ir fasado apšiltinimas
-    sakinys: Apšiltiname stogus ir fasadus.
+    sakinys: Stogus apšiltiname mineraline vata arba įpučiama ekovata, lauko sienas – polistireniniu putplasčiu arba vata.
   - pavadinimas: Vidaus inžineriniai tinklai
     sakinys: Pastato viduje įrengiame elektros, vandentiekio, nuotekų ir šildymo tinklus.
   - pavadinimas: Grindų apšiltinimas ir betonavimas
-    sakinys: Apšiltiname ir betonuojame grindis.
+    sakinys: Paklojame šilumos izoliaciją ir grindinio šildymo vamzdžius, tada išbetonuojame lygias grindis.
   - pavadinimas: Tinkavimas
-    sakinys: Tinkuojame sienas.
+    sakinys: Tinkuojame vidaus sienas – paruošiame jas glaistyti ir dažyti.
   - pavadinimas: Gerbūvis ir trinkelės
     sakinys: Tvarkome aplinką ir klojame trinkeles.
