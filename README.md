@@ -1,10 +1,10 @@
 # MB „Augdeiva“ – svetainė
 
-Statybos įmonės svetainė: ką įmonė stato, atlikti objektai, kontaktai. Sukurta su [Astro](https://astro.build) ir publikuojama per „GitHub Pages“: <https://augdeiva.lt/>.
+Statybos įmonės svetainė: ką įmonė stato, atlikti darbai, kontaktai. Sukurta su [Astro](https://astro.build) ir publikuojama per „GitHub Pages“: <https://augdeiva.lt/>.
 
 Turinys – darbai su nuotraukomis, paslaugos, įmonės aprašymas, kontaktai – keičiamas administravimo lange `/admin/`. Išsaugoti pakeitimai svetainėje atsiranda per kelias minutes. Neužpildyti skyriai svetainėje nerodomi.
 
-Kiek svetainėje liko vietos ir ar paskutinis išsaugojimas publikuotas, rodo puslapis <https://augdeiva.lt/admin/bukle/>.
+Kiek svetainėje liko vietos ir ar paskutiniai pakeitimai publikuoti, rodo puslapis <https://augdeiva.lt/admin/bukle/>.
 
 ## Darbas su kodu
 

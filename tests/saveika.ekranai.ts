@@ -1,6 +1,6 @@
 /* Kas veikia paspaudus: rūšių mygtukai, nuotraukų peržiūra, fokusas, limpantis skydas, metų sandūra – ir kas lieka be
    „JavaScript“ */
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { kontrastoIrankiai } from './kontrastas.ts';
 import { DARBAI, id } from './pavyzdziai/darbai.mjs';
 
@@ -8,6 +8,14 @@ const DARBAS = `/darbai/${id(DARBAI[0]!)}/`;
 const suRusimi = (r: string): string[] => DARBAI.filter((d) => d.rusys?.includes(r)).map((d) => d.pavadinimas);
 const vardai = (page: Page): Promise<string[]> => page.locator('.darbas:visible .darbas__pav').allTextContents();
 const perziura = (page: Page) => page.locator('.perziura');
+/** Kitų darbų sąrašas siunčiamas tik pirmą kartą atidarius langą, o iki jo verčiama šio darbo ribose. Todėl prieš verčiant
+    į kitą darbą palaukiama, kol langas sąrašą pritaikys: tik tada jis iš anksto siunčia `kita` – tolesnę darbo nuotrauką. */
+async function atvertiSuSarasu(page: Page, kita: Locator, paspausti: () => Promise<void>): Promise<void> {
+  const adresas = await kita.getAttribute('href');
+  const siunciama = page.waitForRequest((r) => new URL(r.url()).pathname === adresas);
+  await paspausti();
+  await siunciama;
+}
 
 /** Braukimas pirštu per srities vidurį. „Chromium“ – tikras lietimas: naršyklė pati sprendžia, slinkti ar ne.
     „WebKit“ tokio nemoka, todėl siunčiami tokie patys įvykiai. */
@@ -86,7 +94,7 @@ test.describe('nuotraukų peržiūra', () => {
     await page.goto(DARBAS);
     const nuotraukos = page.locator('.galerija a[data-nuotrauka]');
     await expect(nuotraukos).toHaveCount(4);
-    await nuotraukos.nth(1).click();
+    await atvertiSuSarasu(page, nuotraukos.nth(2), () => nuotraukos.nth(1).click());
     const skaitiklis = page.locator('.perziura [data-skaitiklis]');
     await expect(skaitiklis).toHaveText('2 iš 4');
     await expect.poll(() => page.locator('.perziura img').evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(1000);
@@ -226,9 +234,9 @@ test.describe('peržiūra per visus darbus', () => {
     await expect(page.locator('.galerija a')).toHaveCount(3);
     const nuo = page.locator('.galerija a').nth(1);
     await nuo.scrollIntoViewIfNeeded();
-    for (const uzdaryti of [() => page.getByRole('button', { name: 'Uždaryti' }).click(), () => page.keyboard.press('Escape'), () => page.goBack()]) {
+    for (const [i, uzdaryti] of [() => page.getByRole('button', { name: 'Uždaryti' }).click(), () => page.keyboard.press('Escape'), () => page.goBack()].entries()) {
       const vieta = await page.evaluate(() => scrollY);
-      await nuo.click();
+      if (i) await nuo.click(); else await atvertiSuSarasu(page, page.locator('.galerija a').nth(2), () => nuo.click());
       await expect(nr(page)).toHaveText('2 iš 3');
       await tolesne(page).click();
       await expect(nr(page)).toHaveText('3 iš 3');
@@ -248,7 +256,7 @@ test.describe('peržiūra per visus darbus', () => {
     const visi = await vardai(page);
     await iDarba(page, 'last');
     const darbas = kelias(page);
-    await foto(page).click();
+    await atvertiSuSarasu(page, page.locator('.galerija a').nth(1), () => foto(page).click());
     await expect(nr(page)).toHaveText('1 iš 3');
     for (const laukiama of ['2 iš 3', '3 iš 3', '', '1 iš 3', '2 iš 3', '3 iš 3', '']) {
       await tolesne(page).click();
@@ -382,7 +390,7 @@ test.describe('peržiūra per visus darbus', () => {
     await page.goto('/du/darbai/');
     const visi = await vardai(page);
     await iDarba(page, 'last');
-    await foto(page).tap();
+    await atvertiSuSarasu(page, page.locator('.galerija a').nth(1), () => foto(page).tap());
     await expect(nr(page)).toHaveText('1 iš 3');
     await expect(tolesne(page)).toBeVisible();
     const sritis = '.perziura__foto';
