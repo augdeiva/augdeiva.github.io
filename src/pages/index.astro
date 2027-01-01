@@ -6,7 +6,7 @@ import Telefonas from '../components/Telefonas.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { PAVADINIMAS } from '../lib/adresas.ts';
 import { SIANDIEN, ispeti } from '../lib/aplinka.ts';
-import { virsausDarbas } from '../lib/atranka.ts';
+import { pradziosDarbai } from '../lib/atranka.ts';
 import { darbai } from '../lib/darbai.ts';
 import { apie, kontaktai, paslaugos, pradzia } from '../lib/duomenys.ts';
 import { patirtis } from '../lib/patirtis.ts';
@@ -17,14 +17,12 @@ const p = pradzia();
 const k = kontaktai();
 const { sakinys, sarasas } = paslaugos();
 const a = apie();
-const virsus = virsausDarbas(visi, p.darbas);
+const { virsus, skyrius, yraDaugiau } = pradziosDarbai(visi, p.darbas);
 if (p.darbas && virsus?.id !== p.darbas) ispeti(`pradžios puslapis: viršui pasirinkto darbo „${p.darbas}“ nėra – rodomas ${virsus ? 'naujausias' : 'ženklas be nuotraukos'}`);
 const metu = patirtis(p.patirtis_nuo, SIANDIEN);
 const yraFaktu = Boolean(p.vietove || p.apreptis || metu);
-/* Tiek darbų telpa pradžioje; mygtukas „Visi darbai“ – tik kai jų yra daugiau */
-const KIEK = 6;
 /* Vienintelis darbas jau rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra */
-const skyriusDarbai = visi.length > 1;
+const skyriusDarbai = skyrius.length > 0;
 const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
 ---
 <Maketas>
@@ -73,8 +71,8 @@ const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
     <section class="skyrius skyrius--atspalvis" id="darbai">
       <div class="ribos">
         <div class="skyrius__galva"><h2>Atlikti objektai</h2></div>
-        <ul class="darbai">{visi.slice(0, KIEK).map((d) => <Kortele darbas={d} lygis="h3" />)}</ul>
-        {visi.length > KIEK && <p class="toliau"><a class="mygtukas mygtukas--antras" href="/darbai/">Visi darbai</a></p>}
+        <ul class="darbai">{skyrius.map((d) => <Kortele darbas={d} lygis="h3" />)}</ul>
+        {yraDaugiau && <p class="toliau"><a class="mygtukas mygtukas--antras" href="/darbai/">Visi darbai</a></p>}
       </div>
     </section>
   )}

@@ -15,8 +15,8 @@ test.describe('rūšių mygtukai', () => {
     await expect(page.getByRole('button', { name: 'Mūras' })).toHaveAttribute('aria-pressed', 'true');
     expect((await vardai(page)).slice(0, 2)).toEqual(suRusimi('muras'));
     const rodoma = page.locator('[data-rodoma][aria-live="polite"]');
-    await page.getByRole('button', { name: 'Stogai' }).click();
-    await expect(rodoma).toHaveText(/^Stogai\. Rodoma: 3 darbai$/);
+    await page.getByRole('button', { name: 'Stogai ir langai' }).click();
+    await expect(rodoma).toHaveText(/^Stogai ir langai\. Rodoma: 3 darbai$/);
     expect((await vardai(page)).slice(0, 2)).toEqual(suRusimi('stogai'));
     expect(new URL(page.url()).hash).toBe('#stogai');
     await expect(page.getByRole('button', { name: 'Mūras' })).toHaveAttribute('aria-pressed', 'false');
@@ -26,15 +26,21 @@ test.describe('rūšių mygtukai', () => {
     // Pakeistas adresas atsirenka iškart; nežinoma rūšis – rodomi visi
     await page.evaluate(() => { location.hash = '#fasadai'; });
     await expect(page.locator('.darbas:visible')).toHaveCount(1);
-    await page.goto('/darbai/#tokios-nera');
-    await expect.poll(async () => (await vardai(page)).length).toBeGreaterThan(DARBAI.length);
+    // Taip pat ir rūšys, kurių nebėra: jų adresas galėjo likti kieno nors žinutėje
+    for (const sena of ['tokios-nera', 'tinklai', 'betonavimas', 'perdangos']) {
+      await page.goto('/darbai/#muras');
+      await expect(page.locator('.darbas:visible')).not.toHaveCount(await page.locator('.darbas').count());
+      await page.goto(`/darbai/#${sena}`);
+      await expect(page.locator('.darbas:visible'), sena).toHaveCount(await page.locator('.darbas').count());
+      await expect(page.getByRole('button', { name: 'Visi' })).toHaveAttribute('aria-pressed', 'true');
+    }
   });
 
   test('atidarius nieko neskelbiama, „Atgal“ grąžina į ankstesnį puslapį', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Visi darbai' }).click();
     await expect(page.locator('[data-rodoma]')).toHaveText('');
-    for (const r of ['Pamatai', 'Stogai']) await page.getByRole('button', { name: r }).click();
+    for (const r of ['Pamatai', 'Namas iki raktų']) await page.getByRole('button', { name: r }).click();
     await page.goBack();
     await expect(page.locator('.virsus')).toBeVisible();
   });

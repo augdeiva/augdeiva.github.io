@@ -2,6 +2,7 @@
    naršyklės failų sistemoje (cms.ts), todėl matyti tikri failai, kokie patektų į repozitoriją. */
 import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { RUSYS } from '../src/lib/atranka.ts';
 import { apsimesti, atidarytiVietineSaugykla, busena, vietiniaiFailai } from './cms.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', '„Playwright“ „WebKit“ neturi naršyklės failų sistemos');
@@ -54,7 +55,17 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
     const ikeltos = page.locator('[data-key-path^="nuotraukos"]').getByRole('button', { name: /^Preview/ });
     await expect(ikeltos).toHaveCount(3);
     for (const n of await ikeltos.all()) { await n.scrollIntoViewIfNeeded(); await expect(n.locator('img[src^="blob:"]')).toBeVisible(); }
-    await pazymeti(page, 'Pamatai', 'Stogai', 'Inžineriniai tinklai');
+    // Visos vienuolika rūšių – varnelėmis, matomos neišskleidus, kiekviena – piršto pločio ekrane
+    const varneles = page.locator('[data-key-path="rusys"]').getByRole('checkbox');
+    await expect(varneles).toHaveCount(RUSYS.length);
+    for (const [i, r] of RUSYS.entries()) {
+      const v = page.locator('[data-key-path="rusys"]').getByRole('checkbox', { name: r.vardas });
+      await expect(v, r.vardas).toBeVisible();
+      await expect(varneles.nth(i), 'sąrašo tvarka').toHaveAccessibleName(r.vardas);
+      const b = (await v.boundingBox())!;
+      expect(b.x >= 0 && b.x + b.width <= 390, r.vardas).toBe(true);
+    }
+    await pazymeti(page, 'Pamatai', 'Stogai ir langai', 'Vidaus tinklai');
     await page.getByRole('textbox', { name: 'Aprašas' }).fill('Pirmas sakinys.\n\nAntras sakinys.');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect.poll(() => irasai(page)).toContain(`${NAUJAS}/index.yml`);
@@ -70,7 +81,7 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
     expect(y).toMatch(/^pavadinimas: Gyvenamasis namas prie ąžuolyno$/m);
     expect(y).toMatch(/^vieta: Kauno r\.$/m);
     expect(y).toMatch(/^nuotraukos:\n\s+- img_0001\.webp\n\s+- img_0002\.webp\n\s+- nuotrauka-ace\.webp$/m);
-    expect(y).toMatch(/^rusys:\n\s+- pamatai\n\s+- stogai\n\s+- tinklai$/m);
+    expect(y).toMatch(/^rusys:\n\s+- pamatai\n\s+- stogai\n\s+- vidaus-tinklai$/m);
     expect(y, 'kataloge – sukūrimo diena, faile – įrašyta pabaigos').toMatch(/^data: ['"]?2025-06-30['"]?$/m);
   });
 
@@ -80,11 +91,11 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
     const vardas = page.getByRole('textbox', { name: 'Pavadinimas' });
     await expect(vardas).toHaveValue('Gyvenamasis namas prie ąžuolyno');
     await vardas.fill('Gyvenamasis namas');
-    await pazymeti(page, 'Stogai', 'Mūras');
+    await pazymeti(page, 'Stogai ir langai', 'Mūras');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect.poll(() => yaml(page)).toMatch(/^pavadinimas: Gyvenamasis namas$/m);
-    const rusys = /^rusys:\n((?:\s+- .+\n)+)/m.exec(await yaml(page))?.[1]?.match(/[a-z]+/g)?.sort();
-    expect(rusys).toEqual(['muras', 'pamatai', 'tinklai']);
+    const rusys = /^rusys:\n((?:\s+- .+\n)+)/m.exec(await yaml(page))?.[1]?.match(/[a-z][a-z-]*/g)?.sort();
+    expect(rusys).toEqual(['muras', 'pamatai', 'vidaus-tinklai']);
     expect((await irasai(page)).filter((x) => x.endsWith('.yml'))).toEqual(['2026-01-05-senas-darbas/index.yml', `${NAUJAS}/index.yml`]);
   });
 

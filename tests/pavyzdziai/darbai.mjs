@@ -3,19 +3,19 @@
 const APRASAS = 'Bandomasis aprašas: gręžtiniai pamatai, keraminių blokelių mūras, šlaitinis stogas su čerpių danga.\n\nDarbai atlikti nuo pamatų iki stogo.';
 
 export const DARBAI = [
-  { data: '2026-11-20', pavadinimas: 'Pavyzdys: vienbutis namas', vieta: 'Kauno r.', rusys: ['pamatai', 'muras', 'stogai'], etapai: [5, 3, 4, 0], aprasas: APRASAS },
-  { data: '2026-08-14', pavadinimas: 'Pavyzdys: sandėliavimo pastatas', vieta: 'Kaunas', rusys: ['pamatai', 'betonavimas'], etapai: [1, 0, 2] },
-  { data: '2025-10-03', pavadinimas: 'Pavyzdys: dvibutis namas su labai ilgu pavadinimu, kuris netelpa į vieną eilutę', vieta: 'Jonavos r.', rusys: ['muras', 'perdangos'], etapai: [3, 2] },
+  { data: '2026-11-20', pavadinimas: 'Pavyzdys: vienbutis namas', vieta: 'Kauno r.', rusys: ['iki-raktu', 'pamatai', 'muras', 'stogai'], etapai: [5, 3, 4, 0], aprasas: APRASAS },
+  { data: '2026-08-14', pavadinimas: 'Pavyzdys: sandėliavimo pastatas', vieta: 'Kaunas', rusys: ['iki-raktu'], etapai: [1, 0, 2] },
+  { data: '2025-10-03', pavadinimas: 'Pavyzdys: dvibutis namas su labai ilgu pavadinimu, kuris netelpa į vieną eilutę', vieta: 'Jonavos r.', rusys: ['muras', 'lauko-tinklai'], etapai: [3, 2] },
   { data: '2025-07-18', pavadinimas: 'Pavyzdys: fasado šiltinimas', vieta: 'Kėdainiai', rusys: ['fasadai'], etapai: [5] },
   { data: '2025-05-30', pavadinimas: 'Pavyzdys: stogo įrengimas', vieta: 'Kauno r.', rusys: ['stogai'], etapai: [4, 5] },
   { data: '2024-09-12', pavadinimas: 'Pavyzdys: namo pamatai', vieta: 'Kaunas', rusys: ['pamatai'], etapai: [0, 1] },
-  { data: '2024-06-05', pavadinimas: 'Pavyzdys: grindų betonavimas', vieta: 'Kaunas', rusys: ['betonavimas'], etapai: [1] },
+  { data: '2024-06-05', pavadinimas: 'Pavyzdys: grindų betonavimas', vieta: 'Kaunas', rusys: ['grindys'], etapai: [1] },
 ];
 /** Ilgiausia, ko galima tikėtis: pavadinimas, vieta ir visos darbų rūšys. */
 export const ILGAS = {
   data: '2026-12-01', pavadinimas: 'Pavyzdys: dviejų aukštų gyvenamasis namas su garažu, dengta terasa ir atskiru ūkiniu pastatu prie miško',
   vieta: 'Vandžiogalos seniūnija, Kauno rajono savivaldybė, Kauno apskritis', etapai: [5, 4, 3, 2, 1],
-  rusys: ['pamatai', 'betonavimas', 'perdangos', 'muras', 'stogai', 'apsiltinimas', 'fasadai', 'tinklai', 'tinkavimas', 'gerbuvis'], aprasas: APRASAS,
+  rusys: ['iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'stogai', 'apsiltinimas', 'fasadai', 'vidaus-tinklai', 'grindys', 'tinkavimas', 'gerbuvis'], aprasas: APRASAS,
 };
 /** Mažiausiai, kiek leidžia /admin: be vietos, rūšių ir aprašo. */
 export const TRUMPAS = { data: '2026-10-10', pavadinimas: 'Pavyzdys: rūsys', etapai: [2] };

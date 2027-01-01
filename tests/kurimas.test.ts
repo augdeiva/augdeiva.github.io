@@ -66,7 +66,7 @@ async function kurti(rusis: Rusis, netvarkingi = false, kita: Record<string, str
 const beTarpu = (t: string): string => t.replaceAll('\u00a0', ' ').replaceAll('&quot;', '"');
 /** Vieno elemento, kurio pradžia atitinka, HTML iki jo pabaigos žymos (vidinių tokių pat nėra). */
 const dalis = (html: string, zyma: string, atributai: string): string => new RegExp(`<${zyma}[^>]*${atributai}[^>]*>[\\s\\S]*?</${zyma}>`).exec(html)?.[0] ?? '';
-const tekstas = (h: string): string => beTarpu(h.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const tekstas = (h: string): string => beTarpu(h.replace(/<[^>]+>|&nbsp;/g, ' ')).replace(/\s+/g, ' ').trim();
 const skyriai = (html: string): string[] => [...html.matchAll(/<section class="[^"]*" id="([^"]+)"/g)].map((m) => m[1] ?? '');
 /** Šviesios žalsvos juostos: jų turi būti lygiai viena arba, kai nėra kam, nė vienos. */
 const sviesus = (html: string): string[] => [...html.matchAll(/<section class="[^"]*skyrius--atspalvis[^"]*" id="([^"]+)"/g)].map((m) => m[1] ?? '');
@@ -91,7 +91,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.match(beTarpu(dalis(pradzia, 'figcaption', '')), new RegExp(`<a href="/darbai/${id(DARBAI[0]!)}/">Pavyzdys: vienbutis namas, Kauno r\\.</a>`));
   assert.deepEqual(faktai(pradzia), ['Kauno r.', 'Dirbame visoje Lietuvoje', '16 metų patirtis']);
   assert.deepEqual(mygtukai(virsaus(pradzia)), ['tel:+37060000001', '#darbai']);
-  assert.deepEqual(korteles(pradzia), DARBAI.slice(0, 6).map(id), 'pradžioje – šeši naujausi');
+  assert.deepEqual(korteles(pradzia), DARBAI.slice(1, 7).map(id), 'pradžioje – šeši naujausi, be rodomo viršuje');
   assert.match(pradzia, /href="\/darbai\/">Visi darbai<\/a>/);
   assert.equal([...pradzia.matchAll(/class="paslauga__nr"[^>]*>(\d\d)</g)].map((m) => m[1]).join(' '), '01 02 03 04 05 06 07 08 09 10');
 
@@ -99,10 +99,10 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.deepEqual(korteles(visi), [
     ...DARBAI.map(id), '2023-05-09-pasukta', '2023-05-08-stacios', '2023-05-07-placios', '2023-05-06-maza', '2023-05-05-dalis-sugadinta', '2023-05-01-be-datos', 'be-datos-visai', 'objektas-be-datos',
   ], 'naujausi pirmi; be datos – pagal dieną iš katalogo vardo, o jos nesant – gale; be pavadinimo, be nuotraukų ir sugadinti – praleisti');
-  assert.deepEqual([...visi.matchAll(/data-rusis="([^"]*)"/g)].map((m) => m[1]), ['', 'pamatai', 'betonavimas', 'perdangos', 'muras', 'stogai', 'fasadai'], 'tik esamos rūšys');
+  assert.deepEqual([...visi.matchAll(/data-rusis="([^"]*)"/g)].map((m) => m[1]), ['', 'iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'stogai', 'fasadai', 'grindys'], 'tik esamos rūšys');
   assert.match(visi, /<div class="atranka js-only"/);
-  assert.match(visi, /data-rusys="pamatai muras stogai"/);
-  assert.equal(aprasymas(visi), 'Atlikti objektai: pamatai, betonavimas, perdangos, mūras, stogai, fasadai. Kauno r.');
+  assert.match(visi, /data-rusys="iki-raktu pamatai muras stogai"/);
+  assert.equal(aprasymas(visi), 'Atlikti objektai: namas iki raktų, pamatai, lauko tinklai, mūras, stogai ir langai, fasadai, grindys. Kauno r.');
   assert.deepEqual(skyriai(visi), ['kontaktai'], 'paskambinti galima ir iš darbų puslapio');
   assert.match(puslapis('404.html'), /href="\/darbai\/">Darbai<\/a>/);
 
@@ -117,7 +117,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
 
   const darbas = puslapis(`darbai/${id(DARBAI[0]!)}/`);
   const skydas = dalis(darbas, 'aside', 'class="faktai"');
-  assert.match(tekstas(skydas), /^Vieta Kauno r\. Metai 2026 Atlikti darbai Pamatai Mūras Stogai Bandomasis aprašas: .+ danga\. Darbai atlikti nuo pamatų iki stogo\. Skambinti \+370 600 00001 Rašyti el\. laišką$/);
+  assert.match(tekstas(skydas), /^Vieta Kauno r\. Metai 2026 Atlikti darbai Namas iki raktų Pamatai Mūras Stogai ir langai Bandomasis aprašas: .+ danga\. Darbai atlikti nuo pamatų iki stogo\. Skambinti \+370 600 00001 Rašyti el\. laišką$/);
   assert.deepEqual(mygtukai(skydas), ['tel:+37060000001', `mailto:pavyzdys@example.com?subject=${encodeURIComponent('Dėl statybos: Pavyzdys: vienbutis namas')}`]);
   assert.equal([...darbas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 4);
   assert.match(darbas, /href="\/darbai\/">← Visi darbai<\/a>/);
@@ -207,11 +207,24 @@ test('vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai�
   assert.doesNotMatch(darbai, /data-rusis/);
 });
 
+test('pradžioje viršaus darbas skyriuje nekartojamas: 2, 7 ir 8 darbai', async () => {
+  const du = await kurti('du');
+  assert.deepEqual(korteles(du.puslapis('')), [id(DARBAI[1]!)]);
+  const septyni = (await kurti('pilnas', false, {}, 'septyni')).puslapis('');
+  assert.deepEqual(korteles(septyni), DARBAI.slice(1).map(id));
+  assert.doesNotMatch(septyni, />Visi darbai</);
+  const astuoni = (await kurti('po-viena')).puslapis('');
+  assert.equal(korteles(astuoni).length, 6);
+  assert.match(astuoni, /href="\/darbai\/">Visi darbai<\/a>/);
+  const virsuje = /<figcaption><a href="\/darbai\/([^/]+)\//.exec(astuoni)?.[1];
+  assert.ok(virsuje && !korteles(astuoni).includes(virsuje));
+});
+
 test('trys darbai: viršuje – pasirinktas, „Visi darbai“ nereikia', async () => {
   const { puslapis } = await kurti('trys');
   const pradzia = puslapis('');
   assert.match(pradzia, new RegExp(`<figcaption><a href="/darbai/${id(DARBAI[2]!)}/">`));
-  assert.deepEqual(korteles(pradzia), DARBAI.slice(0, 3).map(id));
+  assert.deepEqual(korteles(pradzia), DARBAI.slice(0, 2).map(id), 'be pasirinkto viršui');
   assert.doesNotMatch(pradzia, />Visi darbai</);
   assert.equal([...pradzia.matchAll(/class="paslauga"/g)].length, 6);
 });
@@ -238,8 +251,8 @@ test('darbas be vietos, aprašo ir rūšių; kontaktuose nėra telefono; faktų 
 
 test('ilgiausi tekstai: visos rūšys, ilga vieta', async () => {
   const { puslapis } = await kurti('ilgas');
-  assert.equal([...puslapis(`darbai/${id(ILGAS)}/`).matchAll(/<ul class="zymos">[\s\S]*?<\/ul>/g)][0]?.[0].split('<li').length, 11);
-  assert.equal([...puslapis('darbai/').matchAll(/data-rusis="[^"]+"/g)].length, 10);
+  assert.equal([...puslapis(`darbai/${id(ILGAS)}/`).matchAll(/<ul class="zymos">[\s\S]*?<\/ul>/g)][0]?.[0].split('<li').length, 12);
+  assert.equal([...puslapis('darbai/').matchAll(/data-rusis="[^"]+"/g)].length, 11);
 });
 
 test('faktai: vienas; nė vieno; netinkami metai laikomi neįrašytais', async () => {

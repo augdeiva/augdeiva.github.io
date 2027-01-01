@@ -1,16 +1,18 @@
 /* Kurie darbai kur rodomi. Čia – tik taisyklės, be failų: jas tikrina tests/atranka.test.ts. */
 
 /** Darbų rūšys. `id` įrašomas į darbo failą ir matomas adrese (/darbai/#stogai), todėl nekeičiamas; `vardas` – keičiamas
-    (kartu su public/admin/config.yml). Tvarka – kaip kyla pastatas. */
+    (kartu su public/admin/config.yml). Tvarka – kaip kyla pastatas; „Namas iki raktų“ – visada pirma: ji skirta
+    objektui, kuriame padaryta viskas. */
 export const RUSYS = [
+  { id: 'iki-raktu', vardas: 'Namas iki raktų' },
   { id: 'pamatai', vardas: 'Pamatai' },
-  { id: 'betonavimas', vardas: 'Betonavimas' },
-  { id: 'perdangos', vardas: 'Perdangos' },
+  { id: 'lauko-tinklai', vardas: 'Lauko tinklai' },
   { id: 'muras', vardas: 'Mūras' },
-  { id: 'stogai', vardas: 'Stogai' },
+  { id: 'stogai', vardas: 'Stogai ir langai' },
   { id: 'apsiltinimas', vardas: 'Apšiltinimas' },
   { id: 'fasadai', vardas: 'Fasadai' },
-  { id: 'tinklai', vardas: 'Inžineriniai tinklai' },
+  { id: 'vidaus-tinklai', vardas: 'Vidaus tinklai' },
+  { id: 'grindys', vardas: 'Grindys' },
   { id: 'tinkavimas', vardas: 'Tinkavimas' },
   { id: 'gerbuvis', vardas: 'Gerbūvis' },
 ] as const;
@@ -23,6 +25,16 @@ interface Atrenkamas { id: string; rusys: readonly Rusis[] }
 export const virsausDarbas = <T extends Atrenkamas>(darbai: readonly T[], pasirinktas: string): T | undefined =>
   darbai.find((d) => d.id === pasirinktas) ?? darbai[0];
 
+/** Tiek darbų telpa pradžios skyriuje „Atlikti objektai“. */
+export const KIEK = 6;
+/** Pradžios puslapis: darbas viršuje ir skyriaus darbai – naujausi iš likusių. Viršaus darbas skyriuje nekartojamas,
+    kitaip telefone ta pati nuotrauka būtų du kartus iš eilės. */
+export function pradziosDarbai<T extends Atrenkamas>(darbai: readonly T[], pasirinktas: string): { virsus: T | undefined; skyrius: T[]; yraDaugiau: boolean } {
+  const virsus = virsausDarbas(darbai, pasirinktas);
+  const kiti = darbai.filter((d) => d !== virsus);
+  return { virsus, skyrius: kiti.slice(0, KIEK), yraDaugiau: kiti.length > KIEK };
+}
+
 const esamos = (darbai: readonly Atrenkamas[]): Rusis[] => RUSYS.filter((r) => darbai.some((d) => d.rusys.includes(r)));
 
 /** Rūšių mygtukai: tik rūšys, kurių darbų yra. Kai rūšis viena arba kiekvienas darbas turi jas visas, atsirinkti nėra
@@ -32,6 +44,6 @@ export function atrankosRusys(darbai: readonly Atrenkamas[]): Rusis[] {
   return rusys.length > 1 && darbai.some((d) => d.rusys.length < rusys.length) ? rusys : [];
 }
 
-/** Darbų puslapio aprašymas paieškai: „Atlikti objektai: pamatai, mūras, stogai. Kauno r.“ */
+/** Darbų puslapio aprašymas paieškai: „Atlikti objektai: pamatai, mūras, stogai ir langai. Kaunas“ */
 export const darbuAprasas = (darbai: readonly Atrenkamas[], vietove: string): string =>
   `${['Atlikti objektai', esamos(darbai).map((r) => r.vardas.toLowerCase()).join(', ')].filter(Boolean).join(': ')}. ${vietove}`.trim();

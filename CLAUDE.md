@@ -48,7 +48,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Turinys – ne „Astro“ turinio kolekcijos, o tiesiai skaitomi YAML failai: kolekcijoms sugadinta nuotrauka sustabdytų kūrimą. Todėl katalogo `src/content` nėra.
 - Darbo adresas – jo katalogo vardas `YYYY-MM-DD-pavadinimas`; diena – sukūrimo. Jis nustatomas sukūrus ir vėliau nekeičiamas, net pakeitus pavadinimą ar datą. Pirmųjų aštuonių darbų katalogai dienos neturi (`objektas-1`…).
 - Darbas be pabaigos datos – įprasta būsena, apie ją neįspėjama; įspėjama tik dėl sugadintos. Rikiuojama pagal lauką `data`; jo nesant – pagal dieną iš katalogo vardo (todėl naujas darbas rodomas pirmas), o jei ir jos nėra – sąrašo gale. Lankytojui rodomi tik metai ir tik iš `data`: kada darbas įkeltas, nepasako, kada jis baigtas.
-- Rūšys – `RUSYS` (`atranka.ts`), darbas gali turėti nuo nė vienos iki visų. Jų `id` yra ir adrese (`/darbai/#stogai`), todėl nekeičiamas; vardai kartojami `config.yml`. Rodoma visada `RUSYS` tvarka, nesvarbu, kuria pažymėta.
+- Rūšys – vienuolika, `RUSYS` (`atranka.ts`), įmonės statybos eigos tvarka; „Namas iki raktų“ (`iki-raktu`) visada pirma ir užtenka vien jos. Darbas gali turėti nuo nė vienos iki visų. Jų `id` yra ir adrese (`/darbai/#stogai`), todėl nekeičiamas (nebesamos rūšies adresas rodo visus darbus, o faile likusi nežinoma rūšis nerodoma ir apie ją įspėjama); vardai kartojami `config.yml`. Rodoma visada `RUSYS` tvarka, nesvarbu, kuria pažymėta.
 - Paslaugos (skyrius „Ką statome“) su darbų rūšimis nesusietos: tai du atskiri sąrašai.
 - Patirtis – `patirtis_nuo` (metai). „N metų patirtis“ suskaičiuojama kuriant, o naršyklėje pataisoma `metai.ts`, todėl sausio 1 d. nieko publikuoti nereikia. Taip pat keičiasi poraštės metai.
 - Antraštės meniu – tik iš `meniu()`; telefone ir planšetėje jo nėra (kaip etalone).
@@ -70,7 +70,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - `src/styles/augdeiva.css` – dizaino etalono kopija, jos nekeisti. Papildymai – `priedai.css`, tais pačiais kintamaisiais.
 - Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px: niekas neišlenda, antraščių žodžiai nelaužomi, telefono numeris vienoje eilutėje, liečiami valdikliai, tarp jų ir nuorodos sakinyje, – ne mažesni kaip 44 px.
 - Viršus: darbas, pasirinktas per `/admin`, kitaip naujausias (`virsausDarbas`). Darbų nėra – vietoj nuotraukos faktai sudėti į namo ženklą; nėra nei darbų, nei faktų – ženklo nėra, tekstas per visą plotį (`virsus--be-zenklo`).
-- Pradžioje – 6 naujausi darbai (`KIEK`), „Visi darbai“ – tik kai jų daugiau. Vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra, o vietoj „Žiūrėti darbus“ – „Rašyti el. laišką“.
+- Pradžios skyriuje – iki 6 naujausių darbų be rodomo viršuje (`pradziosDarbai`, `KIEK`), „Visi darbai“ – tik kai netelpa. Vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra, o vietoj „Žiūrėti darbus“ – „Rašyti el. laišką“.
 - Skyrių fonai kaitaliojasi: nesant darbų skyriaus, atspalvį gauna „Apie mus“.
 - Peržiūros langas – atskiras naršyklės istorijos įrašas (`perziura.ts`): „Atgal“ jį uždaro, uždarius kitaip įrašas atsukamas. Uždarius puslapis lieka ties paskutine žiūrėta nuotrauka.
 - Vieno darbo puslapio faktų skydas kompiuteryje limpa; netelpantis į langą – apačia (`skiltis.ts` stiliams praneša jo aukštį).

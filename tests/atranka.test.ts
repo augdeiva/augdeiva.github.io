@@ -1,13 +1,13 @@
 /* Kuris darbas rodomas viršuje ir kokie rūšių mygtukai */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RUSYS, atrankosRusys, darbuAprasas, virsausDarbas, type Rusis } from '../src/lib/atranka.ts';
+import { RUSYS, atrankosRusys, darbuAprasas, pradziosDarbai, virsausDarbas, type Rusis } from '../src/lib/atranka.ts';
 
 const rusis = (id: Rusis['id']): Rusis => RUSYS.find((r) => r.id === id) as Rusis;
 const d = (id: string, ...rusys: Rusis['id'][]): { id: string; rusys: Rusis[] } => ({ id, rusys: rusys.map(rusis) });
 
 test('darbų rūšys: adresuose matomi id nekeičiami', () => {
-  assert.deepEqual(RUSYS.map((r) => r.id), ['pamatai', 'betonavimas', 'perdangos', 'muras', 'stogai', 'apsiltinimas', 'fasadai', 'tinklai', 'tinkavimas', 'gerbuvis']);
+  assert.deepEqual(RUSYS.map((r) => r.id), ['iki-raktu', 'pamatai', 'lauko-tinklai', 'muras', 'stogai', 'apsiltinimas', 'fasadai', 'vidaus-tinklai', 'grindys', 'tinkavimas', 'gerbuvis']);
 });
 
 test('viršaus darbas: pasirinktas → naujausias → nieko', () => {
@@ -16,6 +16,22 @@ test('viršaus darbas: pasirinktas → naujausias → nieko', () => {
   assert.equal(virsausDarbas(darbai, '')?.id, 'a', 'nepasirinkta');
   assert.equal(virsausDarbas(darbai, 'istrintas')?.id, 'a', 'pasirinktas ištrintas');
   assert.equal(virsausDarbas([], 'a'), undefined);
+});
+
+test('pradžia: viršaus darbas skyriuje nekartojamas, „Visi darbai“ – kai netelpa', () => {
+  const darbai = [...'abcdefgh'].map((x) => d(x));
+  const p = (kiek: number, pasirinktas = ''): string => {
+    const { virsus, skyrius, yraDaugiau } = pradziosDarbai(darbai.slice(0, kiek), pasirinktas);
+    return `${virsus?.id ?? '-'} | ${skyrius.map((x) => x.id).join('')}${yraDaugiau ? ' | visi' : ''}`;
+  };
+  assert.equal(p(0), '- | ');
+  assert.equal(p(1), 'a | ');
+  assert.equal(p(2), 'a | b');
+  assert.equal(p(7), 'a | bcdefg');
+  assert.equal(p(8), 'a | bcdefg | visi');
+  assert.equal(p(7, 'c'), 'c | abdefg', 'pasirinktas per /admin');
+  assert.equal(p(8, 'h'), 'h | abcdef | visi');
+  assert.equal(p(3, 'istrintas'), 'a | bc');
 });
 
 test('rūšių mygtukai: tik esamos rūšys, statybos eilės tvarka; kai atsirinkti nėra ko – jokių', () => {
@@ -30,6 +46,6 @@ test('rūšių mygtukai: tik esamos rūšys, statybos eilės tvarka; kai atsirin
 });
 
 test('darbų puslapio aprašymas paieškai', () => {
-  assert.equal(darbuAprasas([d('a', 'stogai', 'muras'), d('b', 'tinklai')], 'Kauno r.'), 'Atlikti objektai: mūras, stogai, inžineriniai tinklai. Kauno r.');
+  assert.equal(darbuAprasas([d('a', 'stogai', 'muras'), d('b', 'iki-raktu')], 'Kaunas'), 'Atlikti objektai: namas iki raktų, mūras, stogai ir langai. Kaunas');
   assert.equal(darbuAprasas([d('a')], ''), 'Atlikti objektai.');
 });

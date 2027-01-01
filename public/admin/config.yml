@@ -102,16 +102,17 @@ collections:
         multiple: true
         dropdown_threshold: 20 # visos rūšys matomos iškart kaip varnelės, o ne išskleidžiamame sąraše
         required: false
-        hint: "Pažymėkite viską, ką šiame objekte darėte. Pagal tai svetainės lankytojai atsirenka darbus."
+        hint: "Pažymėkite viską, ką šiame objekte darėte. Jei pastatėte visą namą – užtenka pažymėti „Namas iki raktų“. Pagal tai svetainės lankytojai atsirenka darbus."
         options:
+          - { value: iki-raktu, label: Namas iki raktų }
           - { value: pamatai, label: Pamatai }
-          - { value: betonavimas, label: Betonavimas }
-          - { value: perdangos, label: Perdangos }
+          - { value: lauko-tinklai, label: Lauko tinklai }
           - { value: muras, label: Mūras }
-          - { value: stogai, label: Stogai }
+          - { value: stogai, label: Stogai ir langai }
           - { value: apsiltinimas, label: Apšiltinimas }
           - { value: fasadai, label: Fasadai }
-          - { value: tinklai, label: Inžineriniai tinklai }
+          - { value: vidaus-tinklai, label: Vidaus tinklai }
+          - { value: grindys, label: Grindys }
           - { value: tinkavimas, label: Tinkavimas }
           - { value: gerbuvis, label: Gerbūvis }
       - { name: aprasas, label: Aprašas, widget: text, required: false, hint: "Nebūtina. Keli sakiniai: kas pastatyta, iš ko, kas buvo svarbu." }

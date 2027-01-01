@@ -14,6 +14,8 @@ export const TELEFONO = { IFD0: { Make: 'Telefonas', Model: 'Bandomasis' }, IFD3
 /** Iki kada apmokėtas domenas bandomajame turinyje – ne tikra data. */
 export const DOMENAS_IKI = '2099-12-29';
 
+const vienaFoto = (d) => ({ ...d, etapai: d.etapai.slice(0, 1) });
+
 /** Turinio variantai: kuo jie skiriasi nuo įprasto (septyni darbai, dešimt paslaugų, viskas užpildyta). */
 const VARIANTAI = {
   pilnas: {},
@@ -28,6 +30,13 @@ const VARIANTAI = {
   'be-kontaktu': { darbai: [TRUMPAS], pradzia: { vietove: '', apreptis: '', patirtis_nuo: '' }, kontaktai: { telefonas: '', buveine: '' } },
   'vienas-faktas': { darbai: [], pradzia: { vietove: '', apreptis: '' } },
   'ilgi-faktai': { darbai: [], pradzia: { vietove: 'Kaunas, Jonava, Kėdainiai ir Raseiniai', apreptis: 'Dirbame visoje Lietuvoje ir Latvijoje' } },
+  // Kaip tikroje svetainėje: aštuoni darbai, kiekvienas su viena nuotrauka
+  'po-viena': { darbai: [...DARBAI, TRUMPAS].map(vienaFoto) },
+  // Vienintelis darbas su vienintele nuotrauka: vartyti nėra ko
+  'viena-foto': { darbai: [vienaFoto(DARBAI[0])] },
+  // Du darbai: su viena ir su keliomis nuotraukomis
+  du: { darbai: [vienaFoto(DARBAI[0]), DARBAI[1]] },
+  simtas: { darbai: Array.from({ length: 100 }, (_, i) => (i ? { ...vienaFoto(DARBAI[1]), data: new Date(Date.UTC(2026, 9, 31 - i)).toISOString().slice(0, 10) } : vienaFoto(DARBAI[0]))) },
   'be-faktu': { darbai: [], pradzia: { vietove: null, apreptis: '', patirtis_nuo: 'nuo 2010 metų' } },
 };
 
