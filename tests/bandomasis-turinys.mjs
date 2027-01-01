@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import YAML from 'yaml';
 import { APIE, DARBAI, ILGAS, ILGOS, KATEGORIJOS, KONTAKTAI, PASLAUGOS, PRADZIA, SESIOLIKA, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
 import { piesinys } from './pavyzdziai/statyba.mjs';
+import { ILGI_ZMONES, ZMONES, beFoto, portretas } from './pavyzdziai/zmones.mjs';
 
 /** Telefono įrašyti duomenys: fotografavimo vieta (GPS), modelis ir pasukimas. */
 export const TELEFONO = { IFD0: { Make: 'Telefonas', Model: 'Bandomasis' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '55/1 2/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '23/1 58/1 0/1' } };
@@ -15,6 +16,12 @@ export const TELEFONO = { IFD0: { Make: 'Telefonas', Model: 'Bandomasis' }, IFD3
 export const DOMENAS_IKI = '2099-12-29';
 
 const vienaFoto = (d) => ({ ...d, etapai: d.etapai.slice(0, 1) });
+
+const DU = DARBAI.slice(0, 2).map(vienaFoto);
+/** Skyrius „Mūsų komanda“ įjungtas; darbų – tik du, kad svetainė susikurtų greičiau. */
+const suKomanda = (sarasas, kita = {}) => ({ darbai: DU, komanda: { rodyti: true, sarasas }, ...kita });
+const PENKI = ZMONES.slice(0, 5);
+const DALIS = PENKI.map((z, i) => (i % 2 ? beFoto(z) : z));
 
 /** Turinio variantai: kuo jie skiriasi nuo įprasto (septyni darbai, dvylika darbų kategorijų, dešimt paslaugų, viskas
     užpildyta). */
@@ -53,6 +60,28 @@ const VARIANTAI = {
   // Kategorijos ištrintos visos: tokį failą palieka CMS
   'be-kategoriju': { kategorijos: '{}\n' },
   'sugadintos-kategorijos': { kategorijos: 'sarasas: {ne yaml', darbai: DARBAI.slice(0, 2).map(vienaFoto) },
+  // Visuose variantuose aukščiau komandos nėra – kaip svetainėje, kol vadovas skyriaus neįjungė
+  'komanda-isjungta': { darbai: DU, komanda: { rodyti: false, sarasas: PENKI } },
+  'komanda-tuscia': suKomanda([]),
+  komanda: suKomanda(PENKI),
+  // Skyrių fonai: čia prieš komandą – nei „Mūsų darbų“, nei „Apie mus“
+  'komanda-vienas-be': suKomanda([beFoto(ZMONES[0])], { darbai: [], apie: {} }),
+  'komanda-vienas': suKomanda(ZMONES.slice(0, 1)),
+  'komanda-du': suKomanda(ZMONES.slice(0, 2)),
+  'komanda-dalis': suKomanda(DALIS),
+  'komanda-be-nuotrauku': suKomanda(PENKI.map(beFoto)),
+  // Darbų nėra, todėl atspalvį turi „Apie mus“, o komanda – balta
+  'komanda-septyni': suKomanda(ZMONES, { darbai: [] }),
+  'komanda-ilgi': suKomanda(ILGI_ZMONES),
+  // Trys – siauresnėje srityje: antraštė kairėje
+  'komanda-ilgi-trys': suKomanda(ILGI_ZMONES.slice(0, 3)),
+  // Gulsčia, stačia, kvadratinė, labai maža ir stačiai laikyto telefono (pasukta tik EXIF žyma). „Apie mus“ nėra: komanda – iškart po darbų
+  'komanda-proporcijos': suKomanda([[1600, 900], [900, 1600], [1200, 1200], [90, 60], [1200, 1600, true]].map(([plotis, aukstis, pasukta], i) => ({ ...PENKI[i], foto: { plotis, aukstis, pasukta } })), { apie: {} }),
+  // Viskas, kas gali būti ne taip: eilutė be vardo ir ne eilutė, nuotraukos failo nėra, jis sugadintas ar ne nuotrauka
+  'komanda-netvarkinga': suKomanda([
+    { pareigos: 'Be vardo', foto: { plotis: 1000, aukstis: 1000 } }, null, 'tekstas', { ...ZMONES[0], foto: { plotis: 1200, aukstis: 1600, pasukta: true } }, { ...beFoto(ZMONES[1]), nuotrauka: './komandos-nuotraukos/nera.webp' },
+    { ...beFoto(ZMONES[2]), nuotrauka: './komandos-nuotraukos/sugadinta.webp' }, { ...beFoto(ZMONES[3]), nuotrauka: { src: 'x' } }, { ...beFoto(ZMONES[4]), nuotrauka: '' },
+  ]),
 };
 
 /** @typedef {keyof typeof VARIANTAI | 'tuscias' | 'tikras'} Rusis – tuscias: neužpildyta nieko, o keli laukai netinkami;
@@ -76,6 +105,7 @@ export async function paruostiTurini(rusis, vardas = rusis, netvarkingi = false)
     rasyti('data/paslaugos.yml', { sakinys: 'Sakinys be eilučių', sarasas: [{ sakinys: 'Be pavadinimo' }, null, 'tekstas'] });
     rasyti('data/apie.yml', { antraste: 'Tik antraštė', vertybes: null });
     rasyti('data/kontaktai.yml', '{ne yaml');
+    rasyti('data/komanda.yml', '');
     return aplinka;
   }
 
@@ -86,6 +116,7 @@ export async function paruostiTurini(rusis, vardas = rusis, netvarkingi = false)
   rasyti('data/kontaktai.yml', { ...KONTAKTAI, ...v.kontaktai });
   rasyti('data/nustatymai.yml', { domenas_iki: DOMENAS_IKI });
   rasyti('data/kategorijos.yml', typeof v.kategorijos === 'string' ? v.kategorijos : { sarasas: v.kategorijos ?? KATEGORIJOS });
+  await rasytiKomanda(v.komanda ?? { rodyti: false, sarasas: [] }, rasyti, saknis);
   await Promise.all((v.darbai ?? DARBAI).map(async (d, i) => {
     const { etapai, ...laukai } = d;
     const katalogas = path.join(saknis, 'darbai', id(d));
@@ -97,6 +128,24 @@ export async function paruostiTurini(rusis, vardas = rusis, netvarkingi = false)
   }));
   if (netvarkingi) await netvarkingiDarbai(rasyti, saknis);
   return aplinka;
+}
+
+/** Komandos failas ir nuotraukos – taip, kaip juos padeda /admin. */
+async function rasytiKomanda({ rodyti, sarasas }, rasyti, saknis) {
+  const katalogas = path.join(saknis, 'data/komandos-nuotraukos');
+  if (sarasas.length) {
+    mkdirSync(katalogas, { recursive: true });
+    writeFileSync(path.join(katalogas, 'sugadinta.webp'), 'tai ne nuotrauka');
+  }
+  rasyti('data/komanda.yml', { rodyti, sarasas: await Promise.all(sarasas.map(async (eilute, nr) => {
+    if (!eilute?.foto) return eilute;
+    const { foto, ...z } = eilute;
+    // Telefono nuotrauka: pikseliai gulsti, o pasukimo žyma (6) sako „pasukti 90° pagal laikrodžio rodyklę“
+    const s = sharp(Buffer.from(portretas({ nr, ...foto })));
+    const vardas = `img_${nr + 1}.${foto.pasukta ? 'jpg' : 'webp'}`;
+    await (foto.pasukta ? sharp(await s.rotate(-90).png().toBuffer()).withExif(TELEFONO).withMetadata({ orientation: 6 }).jpeg() : s.webp({ quality: 80 })).toFile(path.join(katalogas, vardas));
+    return { ...z, nuotrauka: `./komandos-nuotraukos/${vardas}` };
+  })) });
 }
 
 /** Seni darbai su viskuo, kas gali nutikti: kitokie formatai, sugadinti failai, trūkstami laukai. */

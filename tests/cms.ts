@@ -63,23 +63,23 @@ export async function atidarytiCms(page: Page): Promise<void> {
 
 /** CMS vietinės repozitorijos režimu („Work with Local Repository“): katalogo pasirinkimo langas vietoj disko grąžina
     naršyklės failų sistemos katalogą su `failai`. Taip įrašas atidaromas su turiniu – bandomoji saugykla tuščia. */
-export async function atidarytiVietineSaugykla(page: Page, failai: Record<string, string>): Promise<void> {
+export async function atidarytiVietineSaugykla(page: Page, failai: Record<string, string | Buffer>): Promise<void> {
   await page.addInitScript(() => {
     (window as unknown as { showDirectoryPicker: () => Promise<unknown> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('repo');
   });
   await page.goto('/admin/index.html');
   await page.evaluate(async (visi) => {
     const saknis = await (await navigator.storage.getDirectory()).getDirectoryHandle('repo', { create: true });
-    for (const [kelias, tekstas] of visi) {
+    for (const [kelias, base64] of visi) {
       const dalys = kelias.split('/');
       let katalogas = saknis;
       for (const d of dalys.slice(0, -1)) katalogas = await katalogas.getDirectoryHandle(d, { create: true });
       const w = await (await katalogas.getFileHandle(dalys.at(-1)!, { create: true })).createWritable();
-      await w.write(tekstas);
+      await w.write(Uint8Array.from(atob(base64), (z) => z.charCodeAt(0)));
       await w.close();
     }
     // CMS katalogą priima tik tada, kai jame yra .git
-  }, Object.entries({ '.git/HEAD': 'ref: refs/heads/main\n', ...failai }));
+  }, Object.entries({ '.git/HEAD': 'ref: refs/heads/main\n', ...failai }).map(([kelias, x]) => [kelias, Buffer.from(x).toString('base64')] as const));
   await page.getByRole('button', { name: /local repository/i }).click();
   await page.locator('#nc-root nav, #nc-root main').first().waitFor();
 }

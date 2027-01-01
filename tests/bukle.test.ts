@@ -12,6 +12,7 @@ import {
   procentai, talposBusena, telpaNuotrauku, virsytaPranesimas, type Busena,
 } from '../src/lib/bukle.ts';
 import { publikavimas, saugyklosDydis, type Imti } from '../src/lib/github.ts';
+import { PORTRETO_DYDZIAI, portretoAdresas } from '../src/lib/nuotraukos.ts';
 import { dydziai, papildytiBusena } from '../src/lib/talpa.ts';
 
 const R = TALPOS_RIBA;
@@ -52,6 +53,25 @@ test('būklės failas įskaičiuoja ir save', () => {
     rmSync(dist, { recursive: true, force: true });
   }
   for (const x of [null, {}, [], 'x', { sukurta: 'x', riba: 0 }]) assert.equal(arBusena(x), false);
+});
+
+test('žmonių nuotraukos – talpos dalis, bet vidutinio nuotraukos pėdsako nekeičia', () => {
+  const skaiciuoti = (portretai: boolean): Busena => {
+    const dist = mkdtempSync(path.join(tmpdir(), 'ad-talpa-'));
+    try {
+      for (const k of ['admin', 'nuotraukos']) mkdirSync(path.join(dist, k));
+      for (let i = 10; i < 50; i += 1) writeFileSync(path.join(dist, 'nuotraukos', `0a${i}-360.webp`), 'x'.repeat(5_000));
+      if (portretai) for (const w of PORTRETO_DYDZIAI) writeFileSync(path.join(dist, portretoAdresas({ atspaudas: '0a10' }, w)), 'x'.repeat(700));
+      writeFileSync(path.join(dist, 'admin/busena.json'), JSON.stringify(busena(0, { kiekiai: { darbai: 20, nuotraukos: 40 } })));
+      return papildytiBusena(dist, null, 1);
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
+  };
+  const [be, su] = [skaiciuoti(false), skaiciuoti(true)];
+  assert.deepEqual([be.nuotraukos_pedsakas, be.dydziai.nuotraukos], [5_000, 200_000]);
+  assert.deepEqual([su.nuotraukos_pedsakas, su.dydziai.nuotraukos], [5_000, 201_400]);
+  assert.deepEqual(su.kiekiai, be.kiekiai);
 });
 
 test('talpos būsenos ties ribomis', () => {

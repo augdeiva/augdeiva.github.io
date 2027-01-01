@@ -193,6 +193,36 @@ singletons:
         fields:
           - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Vienas žodis, pvz.: Kokybė." }
           - { name: sakinys, label: Sakinys, widget: text, required: false }
+  - name: komanda
+    label: Komanda
+    icon: engineering
+    file: src/data/komanda.yml
+    fields:
+      - { name: rodyti, label: Rodyti svetainėje, widget: boolean, required: false, hint: "Kol išjungta, skyriaus „Mūsų komanda“ svetainėje nėra, o čia suvesti žmonės išsaugomi. Įjunkite, kai suvesite visus. Gražiausiai atrodo bent du žmonės, visi su nuotraukomis." }
+      - name: sarasas
+        label: Komandos nariai
+        label_singular: Komandos narys
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{vardas}}'
+        hint: "Rodomi pradžios puslapyje, skyriuje „Mūsų komanda“, tokia pat tvarka kaip čia – pirmą rašykite vadovą. Kad juos matytų lankytojai, įjunkite „Rodyti svetainėje“."
+        fields:
+          - { name: vardas, label: Vardas ir pavardė, widget: string }
+          - { name: pareigos, label: Pareigos, widget: string, required: false, hint: "Nebūtina, pvz.: darbų vadovas." }
+          - name: nuotrauka
+            label: Nuotrauka
+            widget: image
+            required: false
+            choose_url: false
+            hint: "Nebūtina. Tinka telefonu daryta nuotrauka: svetainė ją sumažina ir apkerpa iki stačio rėmelio, todėl veidas turėtų būti kadro viduryje arba kiek aukščiau. Kai nuotrauką turi bent vienas žmogus, kitiems rodomi inicialai. Kelkite tik žmogui sutikus: įkeltas failas viešas ir tada, kai skyrius išjungtas."
+            media_folder: /src/data/komandos-nuotraukos
+            public_folder: ./komandos-nuotraukos
+            media_libraries:
+              # Repozitorija vieša, todėl didelis žmogaus portretas joje nelaikomas; svetainei užtenka 640 × 800. Lauko
+              # transformations pakeičia bendrąsias visas, o max_file_size ir slugify_filename lieka bendri
+              all: { transformations: { raster_image: { format: webp, quality: 80, width: 1000, height: 1000 } } }
+              default: { config: { folders: [field] } } # pasirinkimo lange – tik žmonių nuotraukos
   - name: kontaktai
     label: Kontaktai ir rekvizitai
     icon: contacts

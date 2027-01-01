@@ -1,6 +1,7 @@
 ---
 import Kortele from '../components/Kortele.astro';
 import Nuotrauka from '../components/Nuotrauka.astro';
+import Portretas from '../components/Portretas.astro';
 import RasytiLaiska from '../components/RasytiLaiska.astro';
 import Telefonas from '../components/Telefonas.astro';
 import Maketas from '../layouts/Maketas.astro';
@@ -9,6 +10,7 @@ import { SIANDIEN, ispeti } from '../lib/aplinka.ts';
 import { pradziosDarbai } from '../lib/atranka.ts';
 import { darbai } from '../lib/darbai.ts';
 import { apie, kontaktai, paslaugos, pradzia } from '../lib/duomenys.ts';
+import { rodomaKomanda } from '../lib/komanda.ts';
 import { patirtis } from '../lib/patirtis.ts';
 import { adresas, pastraipos, tarpai } from '../lib/tekstas.ts';
 
@@ -17,13 +19,26 @@ const p = pradzia();
 const k = kontaktai();
 const { sakinys, sarasas } = paslaugos();
 const a = apie();
+const komanda = await rodomaKomanda();
 const { virsus, skyrius, yraDaugiau } = pradziosDarbai(visi, p.darbas);
 if (p.darbas && virsus?.id !== p.darbas) ispeti(`pradžios puslapis: viršui pasirinkto darbo „${p.darbas}“ nėra – rodomas ${virsus ? 'naujausias' : 'ženklas be nuotraukos'}`);
 const metu = patirtis(p.patirtis_nuo, SIANDIEN);
 const yraFaktu = Boolean(p.vietove || p.apreptis || metu);
 /* Vienintelis darbas jau rodomas viršuje, todėl skyriaus „Mūsų darbai“ tada nėra */
 const skyriusDarbai = skyrius.length > 0;
+/* Skyrių fonai kaitaliojasi: „Apie mus“ gauna atspalvį, kai nėra „Mūsų darbų“, „Mūsų komanda“ – kai skyrius prieš ją baltas */
+const atspalvisApie = !skyriusDarbai;
+const atspalvisKomanda = a.yra ? !atspalvisApie : !skyriusDarbai;
+/* Kol nuotraukos neturi niekas, skyriuje – tik vardai; atsiradus bent vienai, kiti gauna lentelę su inicialais */
+const suPortretais = komanda.some((n) => n.portretas);
+/* Iki trijų žmonių kompiuteryje – antraštė kairėje, nuo keturių – virš penkių stulpelių eilės */
+const komandaEile = komanda.length > 3;
 const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
+/* Portreto rėmelis: telefone – 6rem, planšetėje – trečdalis pločio, kompiuteryje – pagal žmonių skaičių (priedai.css) */
+const PORTRETO_PLOTIS = {
+  salia: '(min-width: 74rem) 15rem, (min-width: 62rem) 20vw, (min-width: 48rem) 31vw, 6rem',
+  eile: '(min-width: 74rem) 13.25rem, (min-width: 62rem) 18vw, (min-width: 48rem) 31vw, 6rem',
+};
 ---
 <Maketas>
   <section class:list={['virsus', !virsus && 'virsus--be-nuotraukos', !virsus && !yraFaktu && 'virsus--be-zenklo']}>
@@ -78,7 +93,7 @@ const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
   )}
 
   {a.yra && (
-    <section class:list={['skyrius', !skyriusDarbai && 'skyrius--atspalvis']} id="apie">
+    <section class:list={['skyrius', atspalvisApie && 'skyrius--atspalvis']} id="apie">
       <div class="ribos apie">
         <div class="apie__tekstas">
           <h2>{tarpai(a.antraste || 'Apie mus')}</h2>
@@ -87,6 +102,22 @@ const PLOTIS = '(max-width: 62rem) 95vw, (max-width: 74rem) 45vw, 33rem';
         {a.vertybes.length > 0 && (
           <ul class="vertybes">{a.vertybes.map((v) => <li class="vertybe"><h3>{tarpai(v.pavadinimas)}</h3>{v.sakinys && <p>{tarpai(v.sakinys)}</p>}</li>)}</ul>
         )}
+      </div>
+    </section>
+  )}
+
+  {komanda.length > 0 && (
+    <section class:list={['skyrius', atspalvisKomanda && 'skyrius--atspalvis']} id="komanda">
+      <div class:list={['ribos', komandaEile ? 'ribos--komanda-eile' : 'ribos--komanda']}>
+        <div class="skyrius__galva"><h2>Mūsų komanda</h2></div>
+        <ul class:list={['komanda', !suPortretais && 'komanda--be-nuotrauku']}>
+          {komanda.map((n) => (
+            <li class="narys">
+              {suPortretais && <Portretas portretas={n.portretas} vardas={n.vardas} plotis={komandaEile ? PORTRETO_PLOTIS.eile : PORTRETO_PLOTIS.salia} />}
+              <div class="narys__tekstas"><h3>{tarpai(n.vardas)}</h3>{n.pareigos && <p>{tarpai(n.pareigos)}</p>}</div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )}

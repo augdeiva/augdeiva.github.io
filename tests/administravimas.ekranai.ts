@@ -1,6 +1,6 @@
-/* Vadovo kelias telefonu: naujas darbas su nuotraukomis, pataisymas, ištrynimas, darbų kategorijos. CMS dirba su vietine saugykla
+/* Vadovo kelias telefonu: naujas darbas su nuotraukomis, pataisymas, ištrynimas, darbų kategorijos, komanda. CMS dirba su vietine saugykla
    naršyklės failų sistemoje (cms.ts), todėl matyti tikri failai, kokie patektų į repozitoriją. */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
@@ -52,6 +52,20 @@ function konsolesBedos(page: Page): string[] {
   page.on('console', (m) => { if ((['error', 'warning'].includes(m.type()) || /\boption\b/i.test(m.text())) && !/Failed to load resource/.test(m.text())) bedos.push(m.text()); });
   page.on('pageerror', (e) => bedos.push(e.message));
   return bedos;
+}
+
+/** Svetainė iš to, ką išsaugojo CMS. Darbų nuotraukoms, kurių bandomojoje saugykloje nėra, – piešinys `a.webp`. */
+async function sukurtiIsIssaugoto(page: Page, vardas: string): Promise<{ dist: string; isvestis: string; puslapis: (kelias: string) => string }> {
+  const saknis = path.resolve('.bandymai', `turinys-${vardas}`);
+  rmSync(saknis, { recursive: true, force: true });
+  for (const [f, turinys] of await vietiniaiFailai(page, 'src')) {
+    mkdirSync(path.dirname(path.join(saknis, f)), { recursive: true });
+    writeFileSync(path.join(saknis, f), turinys);
+    if (f.startsWith('darbai/')) writeFileSync(path.join(saknis, path.dirname(f), 'a.webp'), await sharp((await foto('a.jpg', 640, 480)).buffer).webp().toBuffer());
+  }
+  const { isvestis } = await kurti('tikras', vardas, false, { AD_TURINYS: saknis });
+  const dist = `.bandymai/${vardas}`;
+  return { dist, isvestis, puslapis: (kelias) => readFileSync(`${dist}/${kelias}index.html`, 'utf8') };
 }
 
 test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, ištrynimas', async ({ page }) => {
@@ -192,17 +206,10 @@ test('darbų kategorijos: pridėjimas, pervadinimas, tvarka ir ištrynimas – n
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page).toHaveURL(grizta);
   };
-  /** Svetainė iš to, ką išsaugojo CMS: darbų kortelės (pavadinimas: žymos), mygtukai ir kūrimo žurnalas. */
+  /** Sukurta svetainė: darbų kortelės (pavadinimas: žymos), mygtukai ir kūrimo žurnalas. */
   const sukurti = async (vardas: string): Promise<{ darbai: string[]; mygtukai: string[]; isvestis: string }> => {
-    const saknis = path.resolve('.bandymai', `turinys-${vardas}`);
-    rmSync(saknis, { recursive: true, force: true });
-    for (const [f, turinys] of await vietiniaiFailai(page, 'src')) {
-      mkdirSync(path.dirname(path.join(saknis, f)), { recursive: true });
-      writeFileSync(path.join(saknis, f), turinys);
-      if (f.startsWith('darbai/')) writeFileSync(path.join(saknis, path.dirname(f), 'a.webp'), await sharp((await foto('a.jpg', 640, 480)).buffer).webp().toBuffer());
-    }
-    const { isvestis } = await kurti('tikras', vardas, false, { AD_TURINYS: saknis });
-    const html = readFileSync(`.bandymai/${vardas}/darbai/index.html`, 'utf8');
+    const { puslapis, isvestis } = await sukurtiIsIssaugoto(page, vardas);
+    const html = puslapis('darbai/');
     return {
       isvestis,
       darbai: html.split('<li class="darbas"').slice(1).map((x) => `${/darbas__pav"[^>]*>([^<]*)</.exec(x)?.[1]}: ${[...x.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]).join(', ')}`),
@@ -256,6 +263,123 @@ test('darbų kategorijos: pridėjimas, pervadinimas, tvarka ir ištrynimas – n
     expect(s.isvestis).toContain('objektas-2: kategorijos „grindys“ sąraše nėra – nerodoma');
   });
   expect(bedos).toEqual([]);
+});
+
+test('komanda: žmogus su telefono nuotrauka, skyriaus įjungimas ir išjungimas, nuotraukos pašalinimas, žmogaus ištrynimas', async ({ page }) => {
+  // Keturi bandomieji kūrimai: vykdant visus testus, jiems tenka laukti eilės
+  test.setTimeout(240_000);
+  const bedos = konsolesBedos(page);
+  await apsimesti(page, busena(0.13));
+  await atidarytiVietineSaugykla(page, {
+    // Toks failas svetainėje nuo pat pradžių
+    'src/data/komanda.yml': 'rodyti: false\nsarasas: []\n',
+    'src/darbai/objektas-1/index.yml': 'pavadinimas: Pirmas objektas\nnuotraukos:\n  - a.webp\n',
+  });
+  interface Narys { vardas: string; pareigos?: string; nuotrauka?: string }
+  const failas = async (): Promise<{ rodyti: unknown; sarasas: Narys[] }> => YAML.parse((await vietiniaiFailai(page, 'src/data')).get('komanda.yml')?.toString() ?? '') as { rodyti: unknown; sarasas: Narys[] };
+  const nuotraukos = async (): Promise<Map<string, Buffer>> => vietiniaiFailai(page, 'src/data/komandos-nuotraukos');
+  const rodyti = page.getByRole('switch', { name: 'Rodyti svetainėje' });
+  const laukas = (nr: number, vardas: string): Locator => page.locator(`[data-key-path="sarasas.${nr}.${vardas}"]`);
+  const eilute = (nr: number): Locator => page.locator('[data-key-path="sarasas"]').getByRole('group', { name: `Item ${nr + 1} of` });
+  const atverti = async (): Promise<void> => {
+    await page.goto('/admin/#/collections');
+    await page.getByText('Komanda', { exact: true }).click();
+    await expect(rodyti).toBeVisible();
+  };
+  const issaugoti = async (): Promise<void> => {
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(/#\/collections$/);
+  };
+  /** Ką mato lankytojas: skyriaus žmonės ir publikuotos jų iškarpos. */
+  const svetaineje = async (): Promise<{ zmones: string[]; iskarpos: number }> => {
+    const { dist, puslapis } = await sukurtiIsIssaugoto(page, 'admin-komanda');
+    const skyrius = puslapis('').split('id="komanda"')[1]?.split('</section>')[0] ?? '';
+    return {
+      zmones: skyrius.split('<li class="narys"').slice(1).map((x) => `${[...x.matchAll(/<(?:h3|p)>([^<]*)</g)].map((m) => m[1]).join(', ')}${x.includes('<img') ? ' + nuotrauka' : ''}`),
+      iskarpos: readdirSync(`${dist}/nuotraukos`).filter((f) => f.includes('-portretas-')).length,
+    };
+  };
+
+  await test.step('pridėti du žmonės; kol neįjungta, svetainėje jų nėra', async () => {
+    await atverti();
+    await expect(rodyti).not.toBeChecked();
+    const prideti = page.getByRole('button', { name: /^Add .*Komandos narys/ });
+    await prideti.click();
+    await laukas(0, 'vardas').getByRole('textbox').fill('Vardenis Pavardenis');
+    await laukas(0, 'pareigos').getByRole('textbox').fill('vadovas');
+    await laukas(0, 'nuotrauka').locator('input[type="file"]').first().setInputFiles(await foto('IMG_0001.JPG', 4032, 3024, true));
+    await expect(laukas(0, 'nuotrauka').getByRole('button', { name: /^Preview/ })).toBeVisible();
+    await prideti.click();
+    await laukas(1, 'vardas').getByRole('textbox').fill('Vardė Pavardenė');
+    await issaugoti();
+    await expect.poll(failas).toEqual({ rodyti: false, sarasas: [{ vardas: 'Vardenis Pavardenis', pareigos: 'vadovas', nuotrauka: './komandos-nuotraukos/img_0001.webp' }, { vardas: 'Vardė Pavardenė' }] });
+    // Viešoje repozitorijoje – sumažinta, pasukta, be fotografavimo vietos
+    const [[vardas, turinys] = [], ...kitos] = await nuotraukos();
+    const m = await sharp(turinys).metadata();
+    expect([vardas, kitos.length, m.width, m.height, m.exif, m.orientation]).toEqual(['img_0001.webp', 0, 750, 1000, undefined, undefined]);
+    expect(await svetaineje()).toEqual({ zmones: [], iskarpos: 0 });
+  });
+
+  await test.step('įjungus žmonės rodomi, o išjungus failai – lygiai tokie, kokie buvo prieš įjungiant', async () => {
+    const pries = await vietiniaiFailai(page, 'src');
+    await atverti();
+    await rodyti.click();
+    await expect(rodyti).toBeChecked();
+    await issaugoti();
+    await expect.poll(async () => (await failas()).rodyti).toBe(true);
+    expect(await svetaineje()).toEqual({ zmones: ['Vardenis Pavardenis, vadovas + nuotrauka', 'Vardė Pavardenė'], iskarpos: 2 });
+    await atverti();
+    await rodyti.click();
+    await issaugoti();
+    await expect.poll(() => vietiniaiFailai(page, 'src')).toEqual(pries);
+  });
+
+  await test.step('pašalinus nuotrauką lieka vardas, ištrynus žmogų – likę', async () => {
+    await atverti();
+    await rodyti.click();
+    await eilute(0).getByRole('button', { name: 'Expand' }).click();
+    await laukas(0, 'nuotrauka').getByRole('button', { name: 'Remove Image' }).click();
+    await issaugoti();
+    await expect.poll(async () => (await failas()).sarasas[0]?.nuotrauka ?? '').toBe('');
+    expect(await svetaineje()).toEqual({ zmones: ['Vardenis Pavardenis, vadovas', 'Vardė Pavardenė'], iskarpos: 0 });
+    await atverti();
+    await eilute(0).getByRole('button', { name: 'Remove' }).click();
+    await issaugoti();
+    await expect.poll(async () => (await failas()).sarasas.map((n) => n.vardas)).toEqual(['Vardė Pavardenė']);
+    expect(await svetaineje()).toEqual({ zmones: ['Vardė Pavardenė'], iskarpos: 0 });
+  });
+  expect(bedos).toEqual([]);
+});
+
+test('komanda: kai vietos neužtenka, žmogaus nuotrauka neišsaugoma; darbų nuotraukų čia nesimato, portretų – darbuose', async ({ page }) => {
+  await apsimesti(page, busena(0.999999));
+  const webp = await sharp((await foto('a.jpg', 640, 480)).buffer).webp().toBuffer();
+  await atidarytiVietineSaugykla(page, {
+    'src/data/komanda.yml': 'rodyti: false\nsarasas:\n  - vardas: Vardenis Pavardenis\n    nuotrauka: ./komandos-nuotraukos/zmogus.webp\n',
+    'src/data/komandos-nuotraukos/zmogus.webp': webp,
+    'src/darbai/objektas-1/index.yml': 'pavadinimas: Pirmas objektas\nnuotraukos:\n  - statyba.webp\n',
+    'src/darbai/objektas-1/statyba.webp': webp,
+  });
+  const langas = page.getByRole('dialog');
+  await page.goto('/admin/#/collections/_singletons/entries/komanda');
+  await page.getByRole('button', { name: /^Add .*Komandos narys/ }).click();
+  const naujas = page.locator('[data-key-path="sarasas.1.nuotrauka"]');
+  await naujas.getByRole('button', { name: 'Browse' }).click();
+  await expect(langas.getByRole('option')).toHaveCount(1);
+  await expect(langas.getByRole('option', { name: /zmogus/ })).toBeVisible();
+  await langas.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.locator('[data-key-path="sarasas.1.vardas"]').getByRole('textbox').fill('Vardė Pavardenė');
+  await naujas.locator('input[type="file"]').first().setInputFiles(await foto('nauja.jpg', 3000, 4000));
+  await expect(naujas.getByRole('button', { name: /^Preview/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Neišsaugota – trūksta vietos.' })).toBeInViewport({ ratio: 1 });
+  expect([...(await vietiniaiFailai(page, 'src/data/komandos-nuotraukos')).keys()]).toEqual(['zmogus.webp']);
+
+  await atverti(page, 'Pirmas objektas');
+  await page.locator('[data-key-path="nuotraukos"]').getByRole('button', { name: /Browse|Add/ }).first().click();
+  await expect(langas.getByRole('option', { name: /statyba/ })).toBeVisible();
+  await expect(langas.getByText(/zmogus/)).toHaveCount(0);
 });
 
 test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis nuo“ – tik metai', async ({ page }) => {

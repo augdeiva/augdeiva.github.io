@@ -18,6 +18,8 @@ const KITAS_TURINYS = [
   '/be-kontaktu/', '/be-kontaktu/darbas/', '/vienas-faktas/', '/ilgi-faktai/', '/be-faktu/', '/po-viena/', '/po-viena/darbas/', '/du/', '/du/darbas/', '/viena-foto/darbas/',
   '/sesiolika/darbai/', '/netvarkingos-kategorijos/darbai/', '/be-kategoriju/darbai/', '/be-kategoriju/darbas/',
 ];
+/** Skyriaus „Mūsų komanda“ būsenos. */
+const KOMANDA = ['', '-vienas-be', '-vienas', '-du', '-dalis', '-be-nuotrauku', '-septyni', '-ilgi', '-ilgi-trys', '-proporcijos'].map((v) => `/komanda${v}/`);
 const EKRANAI: [number, number][] = [
   [320, 640], [360, 640], [390, 844], [430, 932], [844, 390], [600, 960], [768, 1024], [820, 1180],
   [1024, 768], [1180, 820], [1280, 800], [1440, 900], [1920, 1080],
@@ -46,7 +48,7 @@ const patikrinti = (page: Page, lieciamas: boolean) => page.evaluate((tikrintiDy
     if (r.width < 43.5 || r.height < 43.5) mazi.push(`${vardas(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
   // Greta esančios dalys viena ant kitos neužlipa
-  for (const p of document.querySelectorAll('main > section, .ribos, .virsus__tinklas, .virsus__tekstas, .darbai, .darbas a, .darbo-tinklas, .darbo-tinklas > div, .galerija, .gretimi, .perziura, .perziura__virsus, .perziura__uzrasas, .perziura__apacia, .paslaugos, .paslauga, .apie, .vertybes, .kontaktai, .kontaktai__pagr, .mygtukai, .sarasas div, .faktai, .antraste__eile, .meniu, .zymos, .atranka')) {
+  for (const p of document.querySelectorAll('main > section, .ribos, .virsus__tinklas, .virsus__tekstas, .darbai, .darbas a, .darbo-tinklas, .darbo-tinklas > div, .galerija, .gretimi, .perziura, .perziura__virsus, .perziura__uzrasas, .perziura__apacia, .paslaugos, .paslauga, .apie, .vertybes, .ribos--komanda, .ribos--komanda-eile, .komanda, .narys, .narys__tekstas, .kontaktai, .kontaktai__pagr, .mygtukai, .sarasas div, .faktai, .antraste__eile, .meniu, .zymos, .atranka')) {
     const v = [...p.children].filter((e) => matomas(e) && !absoliutus(e)).map((e) => [e, e.getBoundingClientRect()] as const);
     v.forEach(([a, x], i) => v.slice(i + 1).forEach(([b, y]) => {
       if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) islenda.push(`persidengia: ${vardas(a)} × ${vardas(b)}`);
@@ -54,7 +56,7 @@ const patikrinti = (page: Page, lieciamas: boolean) => page.evaluate((tikrintiDy
   }
   // Žodis neperlaužtas per dvi eilutes (jei jame nėra brūkšnelio)
   const lauzyti: string[] = [];
-  for (const h of document.querySelectorAll('h1, h2, h3, .virsus__faktai li, .darbas__vieta, .zymos li, .atranka button, .mygtukas, .sarasas dd')) {
+  for (const h of document.querySelectorAll('h1, h2, h3, .narys__tekstas p, .virsus__faktai li, .darbas__vieta, .zymos li, .atranka button, .mygtukas, .sarasas dd')) {
     if (!matomas(h)) continue;
     const tekstai = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
     while (tekstai.nextNode()) {
@@ -101,7 +103,7 @@ for (const [width, height] of EKRANAI) {
   const lieciamas = width <= 1180;
   test.describe(`${width}×${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: lieciamas, isMobile: lieciamas });
-    for (const [vardas, puslapiai] of [['visi puslapiai', PUSLAPIAI], ['kitas turinys', KITAS_TURINYS]] as const) test(vardas, async ({ page, baseURL }) => {
+    for (const [vardas, puslapiai] of [['visi puslapiai', PUSLAPIAI], ['kitas turinys', KITAS_TURINYS], ['komanda', [...KOMANDA, '/komanda/privatumas/']]] as const) test(vardas, async ({ page, baseURL }) => {
       const klaidos = konsole(page);
       page.on('request', (r) => { if (!r.url().startsWith(baseURL ?? '') && !/^(?:data|blob):/.test(r.url())) klaidos.push(`išorinė užklausa: ${r.url()}`); });
       for (const p of puslapiai) {

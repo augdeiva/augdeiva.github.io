@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pedsakas, type Busena, type Dydziai } from './bukle.ts';
+import { PORTRETO_FAILAS } from './nuotraukos.ts';
 
 export const BUSENOS_FAILAS = 'admin/busena.json';
 
@@ -39,6 +40,8 @@ export function papildytiBusena(dist: string, irasas: string | null, trukme: num
   const failas = path.join(dist, BUSENOS_FAILAS);
   const pradine = JSON.parse(readFileSync(failas, 'utf8')) as Busena;
   const kiti = visiFailai(dist).filter((f) => f.kelias !== BUSENOS_FAILAS);
+  // Žmonių nuotraukos – irgi nuotraukos, bet kelis kartus mažesnės už darbų: vidutinį pėdsaką jos iškreiptų
+  const portretu = kiti.filter((f) => PORTRETO_FAILAS.test(f.kelias)).reduce((viso, f) => viso + f.baitai, 0);
   let savas = 0;
   for (;;) {
     const d = dydziai([...kiti, { kelias: BUSENOS_FAILAS, baitai: savas }]);
@@ -46,7 +49,7 @@ export function papildytiBusena(dist: string, irasas: string | null, trukme: num
       ...pradine,
       irasas,
       dydziai: d,
-      nuotraukos_pedsakas: pedsakas(d.nuotraukos, pradine.kiekiai.nuotraukos),
+      nuotraukos_pedsakas: pedsakas(d.nuotraukos - portretu, pradine.kiekiai.nuotraukos),
       kurimo_trukme: Math.round(trukme * 10) / 10,
     };
     const tekstas = `${JSON.stringify(busena, null, 2)}\n`;

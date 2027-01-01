@@ -124,3 +124,25 @@ html:has(.perziura[open]) { overflow: hidden; }
   .apie__tekstas p:last-child { margin-bottom: 0; }
   .apie .vertybes { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2.5rem; }
 }
+
+/* ---------- Mūsų komanda ---------- */
+/* Žmogus – stačias portretas 4:5, vardas ir pareigos. Telefone – eilutės su portretu kairėje, planšetėje – trys stulpeliai. */
+.komanda { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.narys { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 1rem; align-items: center; min-width: 0; }
+.narys__tekstas { display: grid; gap: .25rem; min-width: 0; }
+.narys__tekstas p { color: var(--pilka); line-height: 1.4; }
+.portretas { overflow: hidden; aspect-ratio: 4 / 5; border-radius: var(--kampas); background: #dfead9; }
+.portretas > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.portretas--inicialai { display: grid; place-content: center; background: var(--zalia); color: #fff; font: 800 2.25rem/1 var(--sriftas-antrasciu); }
+.komanda--be-nuotrauku .narys { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 48rem) {
+  .komanda { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+  .narys { grid-template-columns: minmax(0, 1fr); align-content: start; gap: .9rem; }
+  .portretas--inicialai { font-size: 4rem; }
+}
+@media (min-width: 62rem) {
+  /* Iki trijų žmonių – antraštė kairėje, kaip „Ką darome“ ir „Apie mus“; nuo keturių – virš penkių stulpelių eilės */
+  .ribos--komanda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 3.5rem; align-items: start; }
+  .ribos--komanda .skyrius__galva { margin-bottom: 0; }
+  .ribos--komanda-eile .komanda { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

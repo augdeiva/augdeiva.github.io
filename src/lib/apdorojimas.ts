@@ -1,9 +1,10 @@
-/* Darbų nuotraukų apdorojimas. Daroma čia, o ne „Astro“ getImage(), dėl to, kad:
+/* Darbų ir žmonių nuotraukų apdorojimas. Daroma čia, o ne „Astro“ getImage(), dėl to, kad:
    – sugadintas failas neturi sustabdyti kūrimo, o lankytojas neturi matyti sulūžusio paveikslėlio: nuotrauka
      rodoma tik tada, kai ją pavyko visą perskaityti;
    – publikuojamos tik čia sukurtos kopijos – pasuktos pagal telefono žymą (EXIF) ir be metaduomenų, taigi ir be
      fotografavimo vietos (GPS). Įkeltas failas toks, koks yra, į svetainę patenka tik jei tai jau sumažinta WebP
-     be metaduomenų – tokias kelia /admin; perkoduota ji tik prarastų kokybę.
+     be metaduomenų – tokias kelia /admin; perkoduota ji tik prarastų kokybę. Žmonių nuotraukų įkeltas failas
+     nepublikuojamas niekada – tik iškarpos.
    Failo vardas – turinio atspaudas: ta pati nuotrauka sukuriama kartą, o įkelto failo vardo adrese nėra. */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -11,7 +12,9 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp, { type Sharp } from 'sharp';
 import { PODELIS, ispeti } from './aplinka.ts';
-import { adresas, bendrinimui, koduojami, sumazinta, type Nuotrauka } from './nuotraukos.ts';
+import {
+  PORTRETO_DYDZIAI, PORTRETO_SANTYKIS, adresas, bendrinimui, iskarpa, koduojami, portretoAdresas, sumazinta, type Nuotrauka, type Portretas,
+} from './nuotraukos.ts';
 
 const KOKYBE = 80;
 const BENDRINIMO_PLOTIS = 1200;
@@ -54,11 +57,13 @@ async function eileje<T>(darbas: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Nuotrauka, pasukta pagal telefono žymą. „error“ – neatleidžiama nukirsta ar sugadinta nuotrauka, bet atleidžiami
+    telefonų paliekami smulkūs neatitikimai. */
+const pasukta = (duomenys: Buffer): Sharp => sharp(duomenys, { failOn: 'error' }).autoOrient();
+
 async function apdoroti(failas: string, suBendrinimu: boolean): Promise<Nuotrauka> {
-  mkdirSync(NUOTRAUKU_PODELIS, { recursive: true });
   const duomenys = await readFile(failas);
-  // „error“ – neatleidžiama nukirsta ar sugadinta nuotrauka, bet atleidžiami telefonų paliekami smulkūs neatitikimai
-  const atverti = (): Sharp => sharp(duomenys, { failOn: 'error' }).autoOrient();
+  const atverti = (): Sharp => pasukta(duomenys);
   const m = await atverti().metadata();
   const { plotis, aukstis } = sumazinta(m.autoOrient.width, m.autoOrient.height);
   const plociai = koduojami(plotis);
@@ -77,15 +82,39 @@ async function apdoroti(failas: string, suBendrinimu: boolean): Promise<Nuotrauk
   return n;
 }
 
-/** Paruošia nuotrauką arba, jei jos perskaityti nepavyko, įspėja ir grąžina undefined.
+async function apdorotiPortreta(failas: string): Promise<Portretas> {
+  const duomenys = await readFile(failas);
+  const { autoOrient } = await pasukta(duomenys).metadata();
+  const plotas = iskarpa(autoOrient.width, autoOrient.height);
+  const plociai = koduojami(Math.min(plotas.width, Math.max(...PORTRETO_DYDZIAI)), PORTRETO_DYDZIAI);
+  const aukstis = (w: number): number => Math.max(1, Math.round(w / PORTRETO_SANTYKIS));
+  const plotis = plociai.at(-1) as number;
+  // Į atspaudą įeina ir kirpimas: jį pakeitus, pasikeičia failo vardas, todėl senų iškarpų nelieka nei podėlyje, nei naršyklėse
+  const atspaudas = createHash('sha256').update(duomenys).update(JSON.stringify(plotas)).digest('hex').slice(0, 16);
+  const n: Portretas = { atspaudas, plotis, aukstis: aukstis(plotis), plociai };
+  // Nuo mažiausios: ją kuriant nuotrauka perskaitoma visa, todėl sugadinta toliau nekeliauja
+  for (const w of plociai) {
+    await sukurti(portretoAdresas(n, w), () => pasukta(duomenys).extract(plotas).resize(w, aukstis(w), { fit: 'fill' }).webp({ quality: KOKYBE }).toBuffer());
+  }
+  return n;
+}
+
+/** Paruošia darbo nuotrauką arba, jei jos perskaityti nepavyko, įspėja ir grąžina undefined.
     `vieta` – kaip nuotrauką vadinti įspėjime. */
-export async function paruosti(failas: string, vieta: string, suBendrinimu = false): Promise<Nuotrauka | undefined> {
+export const paruosti = (failas: string, vieta: string, suBendrinimu = false): Promise<Nuotrauka | undefined> =>
+  atsargiai(failas, vieta, () => apdoroti(failas, suBendrinimu));
+
+/** Tas pats žmogaus nuotraukai: publikuojamos tik stačios 4:5 iškarpos. */
+export const paruostiPortreta = (failas: string, vieta: string): Promise<Portretas | undefined> => atsargiai(failas, vieta, () => apdorotiPortreta(failas));
+
+async function atsargiai<T>(failas: string, vieta: string, darbas: () => Promise<T>): Promise<T | undefined> {
   if (!existsSync(failas)) {
     ispeti(`${vieta}: nerastas nuotraukos failas – nuotrauka nerodoma`);
     return undefined;
   }
   try {
-    return await eileje(() => apdoroti(failas, suBendrinimu));
+    mkdirSync(NUOTRAUKU_PODELIS, { recursive: true });
+    return await eileje(darbas);
   } catch (e) {
     ispeti(`${vieta}: nuotraukos nepavyko perskaityti – ji nerodoma (${(e as Error).message.split('\n')[0]})`);
     return undefined;

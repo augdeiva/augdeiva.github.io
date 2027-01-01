@@ -44,7 +44,7 @@ test('vietinės bibliotekų kopijos – tų versijų, kurių prašo CMS', () => 
   }
 });
 
-interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; default?: unknown; dropdown_threshold?: number; collection?: string; file?: string; value_field?: string; display_fields?: string[]; collapsed?: boolean; fields?: Laukas[] }
+interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; default?: unknown; dropdown_threshold?: number; collection?: string; file?: string; value_field?: string; display_fields?: string[]; collapsed?: boolean; summary?: string; label_singular?: string; choose_url?: boolean; media_folder?: string; public_folder?: string; media_libraries?: object; fields?: Laukas[] }
 interface Skiltis { name: string; label: string; file?: string; folder?: string; slug?: { template: string }; fields: Laukas[] }
 const k = YAML.parse(readFileSync(path.join(ADMIN, 'config.yml'), 'utf8')) as {
   backend: { repo: string }; site_url: string; display_url: string; slug: { timezone: string }; collections: [Skiltis]; singletons: Skiltis[];
@@ -61,7 +61,7 @@ test('/admin laukai – tie, kuriuos skaito svetainė', () => {
   const schema = kode('src/lib/darbai.ts', 'const DARBAS = z.object({');
   assert.equal(laukai(darbai).length, 6);
   for (const l of laukai(darbai)) assert.match(schema, new RegExp(`^\\s*${l}:`, 'm'), l);
-  assert.deepEqual(k.singletons.map((s) => s.name), ['kategorijos', 'pradzia', 'paslaugos', 'apie', 'kontaktai', 'nustatymai']);
+  assert.deepEqual(k.singletons.map((s) => s.name), ['kategorijos', 'pradzia', 'paslaugos', 'apie', 'komanda', 'kontaktai', 'nustatymai']);
   for (const s of k.singletons) {
     assert.equal(s.file, `src/data/${s.name}.yml`);
     const failoSchema = kode('src/lib/duomenys.ts', `data/${s.name}.yml`);
@@ -99,6 +99,28 @@ test('sąrašų eilutės (paslaugos, vertybės) – pavadinimas ir sakinys', () 
     const l = k.singletons.find((s) => s.name === skiltis)?.fields.find((x) => x.name === sarasas);
     assert.deepEqual(l?.fields?.map((x) => x.name), ['pavadinimas', 'sakinys'], skiltis);
   }
+});
+
+test('komanda: jungiklis, žmonės ir jų nuotraukos', () => {
+  const skiltis = k.singletons.find((s) => s.name === 'komanda');
+  const [rodyti, sarasas, ...kiti] = skiltis?.fields ?? [];
+  assert.deepEqual([skiltis?.label, kiti.length], ['Komanda', 0]);
+  assert.deepEqual([rodyti?.name, rodyti?.label, rodyti?.widget, rodyti?.required], ['rodyti', 'Rodyti svetainėje', 'boolean', false]);
+  assert.deepEqual([sarasas?.name, sarasas?.label, sarasas?.label_singular, sarasas?.widget, sarasas?.required, sarasas?.collapsed, sarasas?.summary], ['sarasas', 'Komandos nariai', 'Komandos narys', 'list', false, true, '{{vardas}}']);
+  assert.deepEqual(sarasas?.fields?.map((l) => [l.name, l.widget, l.required]), [['vardas', 'string', undefined], ['pareigos', 'string', false], ['nuotrauka', 'image', false]]);
+  for (const l of sarasas?.fields ?? []) assert.match(kode('src/lib/duomenys.ts', 'data/komanda.yml'), new RegExp(`\\b${l.name}:`), l.name);
+  for (const l of [rodyti, ...(sarasas?.fields ?? [])]) assert.equal(l?.default, undefined, l?.name);
+  // Užuominos remiasi jungiklio ir skyriaus vardais
+  assert.ok(sarasas?.hint?.includes(`„${rodyti?.label}“`));
+  for (const l of [rodyti, sarasas]) assert.ok(l?.hint?.includes('„Mūsų komanda“'));
+  assert.match(readFileSync('src/pages/index.astro', 'utf8'), /<h2>Mūsų komanda<\/h2>/);
+
+  // Nuotraukos – savame kataloge, iš kurio jas skaito svetainė; didesnės kaip 1000 px viešoje repozitorijoje nelaikomos
+  const nuotrauka = sarasas?.fields?.find((l) => l.name === 'nuotrauka');
+  assert.equal(nuotrauka?.choose_url, false);
+  assert.deepEqual([nuotrauka?.media_folder, nuotrauka?.public_folder], ['/src/data/komandos-nuotraukos', './komandos-nuotraukos']);
+  assert.match(readFileSync('src/lib/komanda.ts', 'utf8'), /'data\/komandos-nuotraukos'/);
+  assert.deepEqual(nuotrauka?.media_libraries, { all: { transformations: { raster_image: { format: 'webp', quality: 80, width: 1000, height: 1000 } } }, default: { config: { folders: ['field'] } } });
 });
 
 test('„patirtis nuo“ /admin lange priimami tie patys metai, kuriuos supranta svetainė', () => {

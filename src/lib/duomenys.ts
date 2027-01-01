@@ -54,6 +54,14 @@ export function apie() {
   return { ...a, yra: Boolean(a.tekstas || a.vertybes.length) };
 }
 
+/** Skyrius „Mūsų komanda“. Nuotrauka – toks kelias, kokį įrašė /admin; paruošia ją komanda.ts. */
+export const komanda = () => skaityti('data/komanda.yml', z.object({
+  // Jungiklis: išjungta, kol neįrašyta būtent `true`
+  rodyti: z.unknown().optional().transform((v) => v === true),
+  sarasas: z.array(z.object({ vardas: tekstas, pareigos: tekstas, nuotrauka: tekstas }).catch({ vardas: '', pareigos: '', nuotrauka: '' })).catch([])
+    .transform((visi) => visi.filter((n) => n.vardas)),
+}));
+
 export function kontaktai() {
   const k = skaityti('data/kontaktai.yml', z.object({
     telefonas: tekstas, epastas: tekstas, vardas: tekstas, pareigos: tekstas, kur_dirbame: tekstas,

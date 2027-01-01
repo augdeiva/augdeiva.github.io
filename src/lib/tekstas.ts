@@ -31,6 +31,12 @@ export const tarpai = (t: string): string =>
 /** Adreso dalis iš pavadinimo: „Grindų betonavimas“ → „grindu-betonavimas“. Be lotyniškų raidžių ir skaitmenų – tuščia. */
 export const adresui = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** Inicialai: pirmojo ir paskutinio vardo žodžio raidės, o kai žodis vienas – viena. */
+export function inicialai(vardas: string): string {
+  const raides = vardas.normalize('NFC').split(/\s+/).flatMap((z) => /\p{L}/u.exec(z)?.[0] ?? []);
+  return [...raides.slice(0, 1), ...raides.slice(1).slice(-1)].join('').toLocaleUpperCase('lt');
+}
+
 /** Pavadinimas sakinio viduryje: „Stogai ir langai“ → „stogai ir langai“, bet „PVC langai“ lieka. */
 export const mazaja = (t: string): string => t.replace(/^\p{Lu}(?!\p{Lu})/u, (r) => r.toLowerCase());
 

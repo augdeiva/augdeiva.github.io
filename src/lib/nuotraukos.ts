@@ -28,9 +28,35 @@ export function sumazinta(plotis: number, aukstis: number): { plotis: number; au
 }
 
 /** Koduojami pločiai: mažesni už pačią nuotrauką ir ji pati. */
-export const koduojami = (plotis: number): number[] => [...DYDZIAI.filter((w) => w < plotis), plotis];
+export const koduojami = (plotis: number, dydziai: readonly number[] = DYDZIAI): number[] => [...dydziai.filter((w) => w < plotis), plotis];
 
 export const srcset = (n: Nuotrauka, plociai: readonly number[] = n.plociai): string => plociai.map((w) => `${adresas(n, w)} ${w}w`).join(', ');
+
+/* Žmonių nuotraukos (skyrius „Mūsų komanda“) ------------------------------------------ */
+
+/** Stačias rėmelis; toks pat santykis – ir stiliuose (.portretas). */
+export const PORTRETO_SANTYKIS = 4 / 5;
+/** Telefone rėmelis – 96 px pločio, planšetėje – iki 304, kompiuteryje – iki 240: pirmasis dydis – 1× ekranams ir visiems
+    telefonams, antrasis – 2×. */
+export const PORTRETO_DYDZIAI = [320, 640];
+/** Kurią atmetamo aukščio dalį nukirpti viršuje (0 – viską apačioje, 1 – viską viršuje): veidas dažniausiai būna
+    viršutinėje kadro dalyje. Skaičius parinktas be tikrų nuotraukų – jei veidai nukerpami, keisti čia; daugiau nieko
+    daryti nereikia, iškarpos sukuriamos iš naujo. */
+export const PORTRETO_VIRSUJE = 0.3;
+
+/** Paruoštas portretas: matmenys – didžiausio failo. */
+export type Portretas = Nuotrauka;
+
+/** Didžiausias 4:5 plotas: horizontaliai – per vidurį, vertikaliai – arčiau viršaus. */
+export function iskarpa(plotis: number, aukstis: number): { left: number; top: number; width: number; height: number } {
+  const width = Math.max(1, Math.min(plotis, Math.round(aukstis * PORTRETO_SANTYKIS)));
+  const height = Math.max(1, Math.min(aukstis, Math.round(plotis / PORTRETO_SANTYKIS)));
+  return { left: Math.floor((plotis - width) / 2), top: Math.round((aukstis - height) * PORTRETO_VIRSUJE), width, height };
+}
+
+/** Pagal vardą portretai atskiriami nuo darbų nuotraukų (talpa.ts). */
+export const portretoAdresas = (n: Pick<Portretas, 'atspaudas'>, plotis: number): string => `/nuotraukos/${n.atspaudas}-portretas-${plotis}.webp`;
+export const PORTRETO_FAILAS = /^nuotraukos\/[\da-f]+-portretas-\d+\.webp$/;
 
 /** Atributas `sizes` nuotraukai, apkerpamai iki rėmelio (object-fit: cover). `plociai` – rėmelio plotis įvairiuose
     ekranuose, pvz. „(max-width: 48rem) 95vw, 22rem“. Už rėmelį platesnė nuotrauka jame rodoma didesnė, nei matyti,

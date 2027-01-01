@@ -22,13 +22,15 @@ Prieš siunčiant: `npm run build`. Pakeitus kodą ar išvaizdą – dar `npm ru
 
 ```
 src/darbai/       darbai: <diena-pavadinimas>/index.yml ir nuotraukos šalia (kuria /admin; kol darbų nėra, nėra ir katalogo)
-src/data/         vieno failo skiltys: kategorijos (darbų rūšių sąrašas), pradzia, paslaugos, apie, kontaktai, nustatymai
+src/data/         vieno failo skiltys: kategorijos (darbų rūšių sąrašas), pradzia, paslaugos, apie, komanda, kontaktai, nustatymai;
+                  komandos-nuotraukos/ – įkeltos žmonių nuotraukos (kuria /admin; kol jų nėra, nėra ir katalogo)
 src/lib/          logika. adresas – svetainės adresas ir indeksavimo jungiklis; atranka – rūšys ir kurie darbai kur
-                  rodomi; eile – nuotraukų peržiūros eilė; darbai – jų skaitymas; duomenys – kitų skilčių skaitymas; patirtis – „16 metų patirtis“;
-                  nuotraukos – dydžiai; apdorojimas – kopijų kūrimas; bukle, talpa, github – vieta ir publikavimo
+                  rodomi; eile – nuotraukų peržiūros eilė; darbai – jų skaitymas; duomenys – kitų skilčių skaitymas;
+                  komanda – rodomi žmonės su nuotraukomis; patirtis – „16 metų patirtis“;
+                  nuotraukos – dydžiai ir žmonių nuotraukų kirpimas; apdorojimas – kopijų kūrimas; bukle, talpa, github – vieta ir publikavimo
                   būsena; telefonas, tekstas, datos – pavidalai; aplinka – ką kurti (tikrą ar bandomąjį turinį) ir
                   kokiai dienai; meniu – antraštės punktai; logotipas – ženklo kreivės
-src/components/   puslapių dalys. Telefonas – visi numeriai ir skambinimo mygtukai; RasytiLaiska – laiško mygtukas
+src/components/   puslapių dalys. Telefonas – visi numeriai ir skambinimo mygtukai; RasytiLaiska – laiško mygtukas; Portretas – žmogaus nuotrauka arba inicialai
 src/scripts/      naršyklės skriptai: atranka, perziura, gretimi, braukimas, skiltis, metai – lankytojui; bukle – būklės puslapiui; rodiklis ir
                   ikelimai – administravimo langui (/admin/rodiklis.js, /admin/ikelimai.js)
 src/pages/        puslapiai; darbai/nuotraukos.json.ts – visų darbų nuotraukos peržiūrai; robots.txt.ts – generuojamas robots.txt; nuotraukos/ – publikuoja apdorotas nuotraukas;
@@ -37,7 +39,7 @@ src/styles/       augdeiva.css – dizaino etalono kopija; priedai.css – tai, 
 public/admin/     „Sveltia CMS“ langas, jo nustatymai ir pati CMS (sveltia-cms-<versija>/)
 scripts/          talpos saugiklis, nuorodų patikra, paveikslėlių kūrimas
 tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright“; bandomasis-turinys.mjs – turinio variantai,
-                  pavyzdziai/ – piešiniai ir išgalvoti darbai; kontrastas.ts – kontrasto matavimas puslapyje
+                  pavyzdziai/ – piešiniai, išgalvoti darbai ir žmonės; kontrastas.ts – kontrasto matavimas puslapyje
 .github/workflows/deploy.yml   testai, kūrimas, ar telpa, publikavimas
 ```
 
@@ -58,6 +60,9 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Antraštės meniu – tik iš `meniu()`; telefone ir planšetėje jo nėra (kaip etalone).
 - Kol darbų nėra, į `/darbai/` niekas neveda, puslapis pažymėtas `noindex`, o svetainės žemėlapyje jo nėra; įkėlus pirmą darbą viskas atsiranda savaime. Žemėlapis (`astro.config.mjs`) praleidžia kiekvieną puslapį su `noindex`.
 - Tuščia skiltis ar laukas nerodomi: nei skyrius, nei meniu punktas, nei eilutė. Rūšies mygtukas rodomas tik esant tos rūšies darbų; kai atsirinkti nėra ko – mygtukų nėra.
+- Komanda (`src/data/komanda.yml`, skiltis „Komanda“): jungiklis `rodyti` ir sąrašas `sarasas` – `vardas`, `pareigos`, `nuotrauka`. Skyrius „Mūsų komanda“ pradžios puslapyje (`#komanda`, tarp „Apie mus“ ir kontaktų) rodomas tik tada, kai `rodyti` yra būtent `true` ir sąraše yra bent vienas žmogus su vardu. Išjungus svetainėje nelieka nei vardų, nei nuotraukų, o faile viskas lieka. Meniu punkto skyrius neturi.
+- `nuotrauka` – kelias `./komandos-nuotraukos/<failas>`; skaitomas tik failo vardas, kataloge `src/data/komandos-nuotraukos/`. Dingusi ar sugadinta – įspėjimas, o žmogus rodomas taip, lyg nuotraukos neturėtų; neįkelta – įprasta būsena. Kataloge esantis, bet niekieno nerodomas failas nepublikuojamas.
+- Kai nuotrauką turi bent vienas rodomas žmogus, kitiems – inicialai (`inicialai()`, `tekstas.ts`: pirmojo ir paskutinio vardo žodžio raidės); kai neturi niekas – nei rėmelių, nei inicialų. Sakinys „Darbuotojų nuotraukos skelbiamos tik jiems sutikus.“ privatumo puslapyje – tik kai rodoma bent viena nuotrauka.
 - Telefonas rodomas taip, kaip surenkamas – „+370 600 00001“, kad ir kaip įvestas (`telefonas.ts`), ir dedamas tik per `Telefonas.astro`.
 - Kabutės lietuviškos: „…“. Neskaidomus tarpus deda `tarpai()`, o vietovėms ir adresams – `adresas()` iš `tekstas.ts`.
 
@@ -67,6 +72,9 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Kopijas daro `apdorojimas.ts` (`sharp`), ne „Astro“ `getImage()`. Vardas – `<turinio atspaudas>-<plotis>.webp`; pločiai ir jų pagrindimas – `nuotraukos.ts`. Jau sumažinta `/admin` nuotrauka publikuojama neperkoduota. Pirmoji nuotrauka gauna ir JPEG kopiją nuorodos paveikslėliui.
 - Kopijos tarp kūrimų laikomos podėlyje (`node_modules/.astro/nuotraukos-q80`; „Actions“ jį išsaugo `withastro/action`). Pakeitus kokybę ar apdorojimą, pakeisti podėlio katalogo vardą (`NUOTRAUKU_PODELIS`).
 - Pakeitus dydžius ar kokybę, perskaičiuoti `NUOTRAUKOS_KOEFICIENTAS` ir `NUOTRAUKOS_PEDSAKAS` (`bukle.ts`): pagal juos sprendžiama, ar naujos nuotraukos tilps.
+- Žmonių nuotraukos: publikuojamos tik stačios 4:5 iškarpos `<atspaudas>-portretas-<plotis>.webp`, 320 ir 640 px (`apdorotiPortreta`), įkeltas failas – niekada. Kerpama `iskarpa()` (`nuotraukos.ts`): gulsčia – per vidurį, stačia – viršuje nukerpama 30 % to, kas netelpa (`PORTRETO_VIRSUJE`). Jei veidai nukerpami, keisti tik šį skaičių: kirpimas įeina į atspaudą, todėl podėlio vardo keisti nereikia. Jos neatsidaro peržiūros lange ir jų nėra `/darbai/nuotraukos.json`.
+- `/admin` žmogaus nuotrauką sumažina iki 1000 px, ne 1600: repozitorija vieša, o svetainei užtenka 640 × 800.
+- Iškarpos įeina į svetainės dydį, bet ne į `kiekiai.nuotraukos` ir ne į `nuotraukos_pedsakas` (`talpa.ts` atpažįsta jas iš vardo): pagal juos sprendžiama, kiek dar tilps darbų nuotraukų.
 - HEIC („iPhone“): „Safari“ jį atveria pati, o „Chrome“ lange CMS atsisiunčia iššifravimo biblioteką iš `unpkg.com`. Neatveriamo failo CMS nepriima.
 
 ## Išvaizda
@@ -75,7 +83,8 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px: niekas neišlenda, antraščių žodžiai nelaužomi, telefono numeris vienoje eilutėje, liečiami valdikliai, tarp jų ir nuorodos sakinyje, – ne mažesni kaip 44 px.
 - Viršus: darbas, pasirinktas per `/admin`, kitaip naujausias (`virsausDarbas`). Darbų nėra – vietoj nuotraukos faktai sudėti į namo ženklą; nėra nei darbų, nei faktų – ženklo nėra, tekstas per visą plotį (`virsus--be-zenklo`).
 - Pradžios skyriuje – iki 6 naujausių darbų be rodomo viršuje (`pradziosDarbai`, `KIEK`), „Visi darbai“ – tik kai netelpa. Vienintelis darbas rodomas viršuje, todėl skyriaus „Mūsų darbai“ tada nėra, o vietoj „Žiūrėti darbus“ – „Rašyti el. laišką“.
-- Skyrių fonai kaitaliojasi: nesant darbų skyriaus, atspalvį gauna „Apie mus“.
+- Skyrių fonai kaitaliojasi: nesant darbų skyriaus, atspalvį gauna „Apie mus“; „Mūsų komanda“ jį gauna, kai skyrius prieš ją baltas.
+- „Mūsų komanda“: telefone – eilutės su 96 × 120 px portretu kairėje, planšetėje – trys stulpeliai. Kompiuteryje iki trijų žmonių antraštė kairėje (`ribos--komanda`), nuo keturių – viršuje, o žmonės – penkiais stulpeliais (`ribos--komanda-eile`). Į siauriausią stulpelį (173 px) telpa apie 18 raidžių žodis; ilgesnis laužomas.
 - Peržiūros langas verčia visų darbų nuotraukas `/darbai/` sąrašo tvarka, ratu (`eile.ts`, `perziura.ts`). Kitų darbų nuotraukos – viename faile `/darbai/nuotraukos.json`, parsiunčiamame tik atidarius langą, todėl darbo puslapis neauga kartu su darbų skaičiumi (tikrina `kurimas.test.ts`). Šio darbo nuotraukos imamos iš puslapio, todėl paspausta rodoma iškart; sąrašo nesulaukus ar nepavykus – verčiama tik jo ribose. Iš anksto siunčiama tik tolesnė nuotrauka.
 - Peržiūros langas – vienas naršyklės istorijos įrašas, kad ir kiek versta; jo būsenoje – kuri nuotrauka rodoma ir nuo kurios atidaryta. „Atgal“ jį uždaro, uždarius kitaip įrašas atsukamas. Uždarius puslapis lieka ties paskutine žiūrėta šio darbo nuotrauka, o jei žiūrėta kito darbo – ten, kur buvo.
 - Darbo puslapyje po nuotraukomis – „Ankstesnis darbas“ ir „Kitas darbas“ (`gretimi()`, sąrašo tvarka, ratu; kai darbų du – tik „Kitas“, kai vienas – nė vieno). Telefone tą patį daro braukimas per pirmąją nuotrauką (`gretimi.ts`): jis tik paspaudžia nuorodą.
@@ -91,7 +100,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - `npm test` vykdomas ir „Actions“ prieš kiekvieną publikavimą: nepraėjus – nepublikuojama. Todėl testai negali priklausyti nuo to, ką galima pakeisti per `/admin` (`src/darbai`, `src/data`), nuo šios dienos ir nuo tinklo. Turinį imti iš `tests/bandomasis-turinys.mjs`.
 - Jei po kodo pakeitimo testai nepraėjo, stovi ir užsakovo publikavimas – taisyti iškart.
 - „Actions“ aplinka skiriasi nuo kompiuterio (`GITHUB_ACTIONS`, `CI`, „Linux“). Prieš siunčiant pakeistus testus paleisti ir `GITHUB_ACTIONS=true CI=true npm test`.
-- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`, `/sesiolika/` (tiek kategorijų, kiekviena su darbu), `/netvarkingos-kategorijos/` (pasikartojimai, eilutės be pavadinimo ar `id`, ištrinta kategorija), `/be-kategoriju/` (ištrintos visos), `/po-viena/` (aštuoni darbai po vieną nuotrauką), `/du/` (su viena ir su trimis), `/viena-foto/` (vienintelis darbas su vienintele); kiekvieno – pradžia, `darbai/` ir naujausias darbas `darbas/`. Kur vaikštoma iš darbo į darbą (`SAVARANKISKI`, `serveris.mjs`), yra visi varianto darbai, o nuorodos lieka jame; kitų variantų nuorodos veda į `/`. Labai ilgas kategorijos pavadinimas – variante `/ilgas/`. Variantai `simtas` (100 darbų) ir `sugadintos-kategorijos` – tik kūrimo testui. `/tikras/` – dabartinis turinys iš `src/`: tikrinama tik išvaizda, todėl jį pakeitus per `/admin` testai lieka tie patys. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
+- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`, `/sesiolika/` (tiek kategorijų, kiekviena su darbu), `/netvarkingos-kategorijos/` (pasikartojimai, eilutės be pavadinimo ar `id`, ištrinta kategorija), `/be-kategoriju/` (ištrintos visos), `/po-viena/` (aštuoni darbai po vieną nuotrauką), `/du/` (su viena ir su trimis), `/viena-foto/` (vienintelis darbas su vienintele); skyrius „Mūsų komanda“ – `/komanda/` (penki su nuotraukomis), `/komanda-vienas/`, `/komanda-du/`, `/komanda-septyni/` (be darbų), `/komanda-dalis/` (dalis – su inicialais), `/komanda-be-nuotrauku/`, `/komanda-vienas-be/` (vienas be nuotraukos, nėra nei darbų, nei „Apie mus“), `/komanda-ilgi/` ir `/komanda-ilgi-trys/` (ilgi vardai), `/komanda-proporcijos/` (gulsčia, stačia, kvadratinė, maža, pasukta; be „Apie mus“), o visuose kituose jo nėra; kiekvieno – pradžia, `darbai/`, `privatumas/` ir naujausias darbas `darbas/`. Kur vaikštoma iš darbo į darbą (`SAVARANKISKI`, `serveris.mjs`), yra visi varianto darbai, o nuorodos lieka jame; kitų variantų nuorodos veda į `/`. Labai ilgas kategorijos pavadinimas – variante `/ilgas/`. Variantai `simtas` (100 darbų), `sugadintos-kategorijos`, `komanda-isjungta`, `komanda-tuscia` ir `komanda-netvarkinga` – tik kūrimo testui. Visi variantai sukuriami paeiliui, todėl serveris pradeda veikti po dviejų trijų minučių. `/tikras/` – dabartinis turinys iš `src/`: tikrinama tik išvaizda, todėl jį pakeitus per `/admin` testai lieka tie patys. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
 - Kontrastas (tekstas 4,5:1, valdiklių ribos ir fokusas 3:1), antraščių lygiai ir išlindimas už ekrano matuojami visuose puslapiuose ir peržiūros lange (`isvaizda.ekranai.ts`). Braukimas (`saveika.ekranai.ts`) „Chromium“ bandomas tikru lietimu, „WebKit“ – siunčiamais lietimo įvykiais: tikro ten imituoti negalima.
 - Bandomasis kūrimas valdomas kintamaisiais `AD_TURINYS` (turinio katalogas), `AD_BANDYMAS` (vardas; rezultatas – `.bandymai/<vardas>`, savas nuotraukų podėlis), `AD_DATA` (kūrimo diena) ir `AD_ADRESAS` (svetainės adresas; numatytasis – tikrasis).
 - Testuose – tik piešiniai ir išgalvoti duomenys, ne tikros nuotraukos ar žmonės.
@@ -119,6 +128,9 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Numatytųjų reikšmių (`default`) laukams nedėti: CMS jas pritaiko ir atidarytam senam įrašui, kuriame lauko nėra, ir išsaugojus ką kita jos patenka į failą. Dėl to `data` jos neturi, o sukūrimo dieną į katalogo vardą įrašo `slug` šablonas (tikrina `cms.test.ts` ir `administravimas.ekranai.ts`). Išimtis – kategorijos `id`: naujas jis atsiranda būtent taip.
 - `/admin` darbų sąrašas rikiuojamas pagal sukūrimo dieną (`sortable_fields` šablonas iš katalogo vardo): pagal `data` darbai be jos būtų gale. Etiketę šablonui 5.26.1 versijoje galima duoti tik sąrašo pavidalu (`- { field, label, default_sort }`).
 - Darbo kategorijos – ryšio laukas (`relation`) su vieno failo skiltimi: `collection: _singletons`, `file`, o sąrašo laukai – su žvaigždute (`sarasas.*.id`). Rodoma sąrašo tvarka; ką tik išsaugota kategorija pasirenkama iškart. `dropdown_threshold` didelis, kad būtų varnelės, o ne išskleidžiamas sąrašas.
+- Komandos nuotraukos laukas turi savo `media_folder`, `public_folder` ir `media_libraries`: failai patenka į `src/data/komandos-nuotraukos/`, pasirinkimo lange (`folders: [field]`) matomi tik jie, o darbo formoje jų nėra. Lauko `transformations` pakeičia bendrąsias visas; `max_file_size` ir `slugify_filename` lieka bendri. Pašalinus nuotrauką ar žmogų, failas lieka repozitorijoje (ir jos istorijoje), bet nepublikuojamas; ištrinamas per „Assets“ → „All Assets“.
+- Jungiklis (`boolean`) numatytosios reikšmės neturi: `false` įrašytas pačiame faile. CMS išsaugo ir `false`, o ištrynus visus žmones `sarasas` iš failo dingsta.
+- Išsaugojus vieno failo skiltį telefone, CMS grįžta į skilčių sąrašą, kompiuteryje – lieka formoje.
 - Sąrašo eilutes telefone CMS leidžia perkelti rodyklėmis „Move Up“ ir „Move Down“, tempti – tik pele. „Duplicate“ kopijai sukuria naują `id`.
 - Išjungta tai, ko užsakovui nereikia: peržiūra, antra skiltis, „AI Assistant“, svetimų nuotraukų bibliotekos, adreso (`slug`) keitimas. „Save as Template…“ konfigūracija nepaslepiama.
 - `description` CMS rodo tik kolekcijai („Darbai“). Vieno failo skiltims (`singletons`) jo nėra – paaiškinimai rašomi laukų užuominose (`hint`). Apie nesuprastus nustatymus CMS praneša naršyklės konsolėje; tai tikrina `administravimas.ekranai.ts`.

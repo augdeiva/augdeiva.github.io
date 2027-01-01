@@ -1,7 +1,9 @@
 ---
 import Maketas from '../layouts/Maketas.astro';
 import { kontaktai } from '../lib/duomenys.ts';
+import { rodomaKomanda } from '../lib/komanda.ts';
 const { epastas } = kontaktai();
+const yraPortretu = (await rodomaKomanda()).some((n) => n.portretas);
 ---
 <Maketas pavadinimas="Privatumas" aprasas="Kaip šioje svetainėje tvarkomi lankytojų duomenys.">
   <section class="skyrius">
@@ -11,7 +13,7 @@ const { epastas } = kontaktai();
         <p>Ši svetainė skirta atliktiems darbams parodyti ir kontaktams pateikti. Lankytojų duomenų ji nerenka: registracijos ir užklausos formų joje nėra.</p>
         <p><strong>Slapukai ir statistika.</strong> Svetainė nenaudoja slapukų, lankytojų sekimo ar statistikos įrankių.</p>
         <p><strong>Serveriai.</strong> Svetainė laikoma „GitHub Pages“ serveriuose. Paslaugos teikėja „GitHub, Inc.“ saugumo tikslais gali fiksuoti lankytojų IP adresus.</p>
-        <p><strong>Nuotraukos.</strong> Darbų nuotraukas svetainėje skelbia pati įmonė.</p>
+        <p><strong>Nuotraukos.</strong> Darbų nuotraukas svetainėje skelbia pati įmonė.{yraPortretu && ' Darbuotojų nuotraukos skelbiamos tik jiems sutikus.'}</p>
         {epastas && <p><strong>Klausimai.</strong> Rašykite el. paštu <a href={`mailto:${epastas}`}>{epastas}</a>.</p>}
       </div>
     </div>

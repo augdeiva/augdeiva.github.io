@@ -1,0 +1,16 @@
+---
+/* Žmogaus nuotrauka stačiame rėmelyje; jos neturint – to paties dydžio lentelė su inicialais. Vardas parašytas greta,
+   todėl abi – tik puošmena. */
+import { portretoAdresas, type Portretas } from '../lib/nuotraukos.ts';
+import { inicialai } from '../lib/tekstas.ts';
+interface Props {
+  portretas: Portretas | undefined;
+  vardas: string;
+  /** Rėmelio plotis įvairiuose ekranuose (atributas sizes). */
+  plotis: string;
+}
+const { portretas: p, vardas, plotis } = Astro.props;
+---
+{p
+  ? <div class="portretas"><img src={portretoAdresas(p, p.plotis)} srcset={p.plociai.map((w) => `${portretoAdresas(p, w)} ${w}w`).join(', ')} sizes={plotis} width={p.plotis} height={p.aukstis} alt="" loading="lazy" decoding="async" /></div>
+  : <div class="portretas portretas--inicialai" aria-hidden="true">{inicialai(vardas)}</div>}

@@ -11,6 +11,7 @@ import type { EilesDarbas } from '../src/lib/eile.ts';
 import { DOMENAS_IKI, type Rusis } from './bandomasis-turinys.mjs';
 import { kurti as kurtiSvetaine } from './kurti.mjs';
 import { DARBAI, ILGAS, ILGOS, SESIOLIKA, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
+import { ZMONES } from './pavyzdziai/zmones.mjs';
 
 sharp.cache(false);
 
@@ -315,6 +316,86 @@ test('kategorijų sąrašas tuščias arba sugadintas: nėra nei žymų, nei myg
     assert.match(isvestis, /darbų kategorijos: sąrašas tuščias/);
     assert.equal(/kategorijos\.yml nepavyko perskaityti/.test(isvestis), variantas === 'sugadintos-kategorijos');
     assert.doesNotMatch(isvestis, /sąraše nėra/, 'prie kiekvieno darbo nekartojama');
+  }
+});
+
+/** Visi dist/ failai: kelias → turinys. */
+const distFailai = (dist: string): Map<string, Buffer> => new Map(readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+  .map((f) => path.join(f.parentPath, f.name)).map((f) => [path.relative(dist, f).replaceAll(path.sep, '/'), readFileSync(f)]));
+const portretai = (dist: string): string[] => [...distFailai(dist).keys()].filter((f) => f.includes('portretas'));
+/** Nuotraukos, kurias /admin padėjo žmonėms: nė viena iš jų tokia, kokia įkelta, nepublikuojama. */
+function beIkeltu(variantas: Rusis, dist: string, kiek: number): void {
+  const ikeltos = [...distFailai(`.bandymai/turinys-kurimas-${variantas}/data/komandos-nuotraukos`).values()];
+  assert.equal(ikeltos.length, kiek);
+  for (const [f, turinys] of distFailai(dist)) assert.ok(!ikeltos.some((x) => x.equals(turinys)), f);
+}
+/** Skyriaus „Mūsų komanda“ žmonės: „vardas, pareigos [nuotrauka arba inicialai]“. */
+const nariai = (html: string): string[] => dalis(html, 'section', 'id="komanda"').split('<li class="narys"').slice(1)
+  .map((n) => `${[...n.matchAll(/<(?:h3|p)>([^<]*)</g)].map((m) => beTarpu(m[1] ?? '')).join(', ')} [${/<img/.test(n) ? 'nuotrauka' : /portretas--inicialai"[^>]*>([^<]*)</.exec(n)?.[1] ?? ''}]`);
+
+test('komanda: išjungus skyrių, svetainė lygiai tokia pat, kaip neįvedus nė vieno žmogaus', async () => {
+  const [isjungta, tuscia] = [await kurti('komanda-isjungta'), await kurti('komanda-tuscia')];
+  assert.deepEqual(skyriai(isjungta.puslapis('')), ['paslaugos', 'darbai', 'apie', 'kontaktai']);
+  const [a, b] = [distFailai(isjungta.dist), distFailai(tuscia.dist)];
+  assert.deepEqual([...a.keys()].sort(), [...b.keys()].sort(), 'nei nuotraukų, nei iškarpų');
+  for (const [f, turinys] of a) {
+    // Būklės faile – kūrimo laikas
+    if (f !== 'admin/busena.json') assert.ok(turinys.equals(b.get(f) as Buffer), f);
+    // Pirmojo vardas bandomajame turinyje yra ir kontaktuose
+    for (const { vardas } of ZMONES.slice(1)) assert.ok(!turinys.includes(vardas), `${f}: ${vardas}`);
+  }
+  beIkeltu('komanda-isjungta', isjungta.dist, 6);
+  for (const k of [isjungta, tuscia]) assert.doesNotMatch(k.isvestis, /\[turinys\]/, 'įprasta būsena – be įspėjimų');
+});
+
+test('komanda: skyrius tarp „Apie mus“ ir kontaktų; publikuojamos tik 4:5 iškarpos; darbų skaičiai nesikeičia', async () => {
+  const { puslapis, dist, isvestis } = await kurti('komanda');
+  const pradzia = puslapis('');
+  assert.deepEqual([skyriai(pradzia), sviesus(pradzia)], [['paslaugos', 'darbai', 'apie', 'komanda', 'kontaktai'], ['darbai', 'komanda']]);
+  assert.deepEqual(meniu(pradzia), ['Paslaugos', 'Darbai', 'Apie mus', 'Kontaktai'], 'meniu – be komandos');
+  assert.deepEqual(nariai(pradzia), ZMONES.slice(0, 5).map((z) => `${z.vardas}, ${z.pareigos} [nuotrauka]`), 'sąrašo tvarka');
+  assert.doesNotMatch(isvestis, /\[turinys\]/);
+
+  const failai = portretai(dist);
+  assert.equal(failai.length, 10, 'penki žmonės, po du dydžius');
+  for (const f of failai) {
+    assert.match(f, /^nuotraukos\/[\da-f]{16}-portretas-(?:320|640)\.webp$/, 'adrese – nei vardo, nei įkelto failo vardo');
+    assert.ok(pradzia.includes(`/${f} `), f);
+    const m = await sharp(path.join(dist, f)).metadata();
+    assert.deepEqual([m.format, m.height], ['webp', m.width * 1.25], f);
+  }
+  beIkeltu('komanda', dist, 6);
+
+  // Peržiūros sąraše, galvoje (bendrinimas, duomenys paieškai) ir būklės faile žmonių nėra
+  for (const [f, tekstas_] of [['galva', pradzia.slice(0, pradzia.indexOf('<body'))], ...['darbai/nuotraukos.json', 'admin/busena.json'].map((x) => [x, readFileSync(path.join(dist, x), 'utf8')])]) {
+    assert.doesNotMatch(tekstas_ as string, /portretas|Pavardenė/, f);
+  }
+  const busena = (d: string): { kiekiai: object; nuotraukos_pedsakas: unknown } => JSON.parse(readFileSync(path.join(d, 'admin/busena.json'), 'utf8')) as { kiekiai: object; nuotraukos_pedsakas: unknown };
+  const [su, be] = [busena(dist), busena((await kurti('komanda-isjungta')).dist)];
+  assert.deepEqual(su.kiekiai, { darbai: 2, nuotraukos: 2 });
+  assert.deepEqual([su.kiekiai, su.nuotraukos_pedsakas], [be.kiekiai, be.nuotraukos_pedsakas]);
+  assert.match(beTarpu(tekstas(puslapis('privatumas/'))), /skelbia pati įmonė\. Darbuotojų nuotraukos skelbiamos tik jiems sutikus\./);
+});
+
+test('komanda: nuotraukų nėra – nei rėmelių, nei sakinio privatumo puslapyje', async () => {
+  const { puslapis, dist } = await kurti('komanda-be-nuotrauku');
+  assert.deepEqual(nariai(puslapis('')), ZMONES.slice(0, 5).map((z) => `${z.vardas}, ${z.pareigos} []`));
+  assert.doesNotMatch(puslapis('privatumas/'), /Darbuotojų/);
+  assert.deepEqual(portretai(dist), []);
+});
+
+test('komanda: netinkamos eilutės ir nuotraukos kūrimo nesustabdo, o žmogus lieka su inicialais', async () => {
+  const { puslapis, dist, isvestis } = await kurti('komanda-netvarkinga');
+  assert.deepEqual(nariai(puslapis('')), ['nuotrauka', 'VP', 'JP', 'PP', 'OP'].map((x, i) => `${ZMONES[i]?.vardas}, ${ZMONES[i]?.pareigos} [${x}]`));
+  for (const x of ['komanda: „nera.webp“: nerastas nuotraukos failas', 'komanda: „sugadinta.webp“: nuotraukos nepavyko perskaityti']) assert.ok(isvestis.includes(x), x);
+  assert.equal(isvestis.match(/\[turinys\]/g)?.length, 2, 'tuščias nuotraukos laukas – ne klaida');
+  const failai = portretai(dist);
+  assert.equal(failai.length, 2, 'eilutės be vardo nuotrauka niekieno nerodoma');
+  beIkeltu('komanda-netvarkinga', dist, 3);
+  // Telefono nuotrauka – pasukta ir be fotografavimo vietos
+  for (const f of failai) {
+    const m = await sharp(path.join(dist, f)).metadata();
+    assert.deepEqual([m.exif, m.xmp, m.iptc, m.orientation, m.height], [undefined, undefined, undefined, undefined, m.width * 1.25], f);
   }
 });
 
