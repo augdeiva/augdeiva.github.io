@@ -84,7 +84,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.deepEqual(skyriai(pradzia), ['paslaugos', 'darbai', 'apie', 'kontaktai']);
   assert.deepEqual(sviesus(pradzia), ['darbai']);
   assert.deepEqual(meniu(pradzia), ['Paslaugos', 'Darbai', 'Apie mus', 'Kontaktai']);
-  assert.match(pradzia, /<title>Augdeiva – statybos darbai nuo pamatų iki raktų, Kauno r\.<\/title>/);
+  assert.match(pradzia, /<title>Augdeiva – statybos darbai nuo pamatų iki raktų, Kaunas<\/title>/);
   assert.match(beTarpu(pradzia), /<h1>Statome nuo pamatų <em>iki raktų<\/em><\/h1>/);
   // Viršuje – naujausias darbas su užrašu ir nuoroda, po juo – faktų juosta
   assert.match(pradzia, /<section class="virsus">/);
@@ -97,8 +97,8 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
 
   const visi = puslapis('darbai/');
   assert.deepEqual(korteles(visi), [
-    ...DARBAI.map(id), '2023-05-09-pasukta', '2023-05-08-stacios', '2023-05-07-placios', '2023-05-06-maza', '2023-05-05-dalis-sugadinta', '2023-05-01-be-datos', 'be-datos-visai',
-  ], 'naujausi pirmi; be pavadinimo, be nuotraukų ir sugadinti – praleisti');
+    ...DARBAI.map(id), '2023-05-09-pasukta', '2023-05-08-stacios', '2023-05-07-placios', '2023-05-06-maza', '2023-05-05-dalis-sugadinta', '2023-05-01-be-datos', 'be-datos-visai', 'objektas-be-datos',
+  ], 'naujausi pirmi; be datos – pagal dieną iš katalogo vardo, o jos nesant – gale; be pavadinimo, be nuotraukų ir sugadinti – praleisti');
   assert.deepEqual([...visi.matchAll(/data-rusis="([^"]*)"/g)].map((m) => m[1]), ['', 'pamatai', 'betonavimas', 'perdangos', 'muras', 'stogai', 'fasadai'], 'tik esamos rūšys');
   assert.match(visi, /<div class="atranka js-only"/);
   assert.match(visi, /data-rusys="pamatai muras stogai"/);
@@ -111,6 +111,9 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
     'dalis-sugadinta/nukirsta.jpg: nuotraukos nepavyko perskaityti', 'dalis-sugadinta/nera.webp: nerastas nuotraukos failas', 'nežinoma darbų rūšis „tokios-nera“',
     '2023-04-01-ne-yaml/index.yml nepavyko perskaityti', '2023-03-01-tuscias-katalogas: nėra failo index.yml', 'be-datos-visai: netinkama data „vakar“',
   ]) assert.ok(isvestis.includes(x), x);
+  // Darbas be datos – įprasta būsena: metų nėra, įspėjimo taip pat; katalogo diena lankytojui nerodoma
+  assert.doesNotMatch(isvestis, /^\[turinys\].*(?:2023-05-01-be-datos|objektas-be-datos)/m);
+  for (const x of ['2023-05-01-be-datos', 'objektas-be-datos', 'be-datos-visai']) assert.doesNotMatch(tekstas(dalis(puslapis(`darbai/${x}/`), 'aside', 'class="faktai"')), /Metai|20\d\d/, x);
 
   const darbas = puslapis(`darbai/${id(DARBAI[0]!)}/`);
   const skydas = dalis(darbas, 'aside', 'class="faktai"');
@@ -125,7 +128,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.equal([...sugadintas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 1);
   assert.match(tekstas(dalis(sugadintas, 'aside', 'class="faktai"')), /^Metai 2023 Atlikti darbai Mūras Skambinti/);
   // Be vietos ir be datos – kortelėje nėra ir baltos lentelės
-  assert.equal([...visi.matchAll(/class="darbas__vieta"/g)].length, 7 + 6, 'be lentelės – tik darbas be vietos ir metų');
+  assert.equal([...visi.matchAll(/class="darbas__vieta"/g)].length, 7 + 5, 'be lentelės – tik darbai be vietos ir metų');
 
   // Publikuojamose nuotraukose nėra nei pasukimo žymų, nei fotografavimo vietos
   const failai = readdirSync(`${dist}/nuotraukos`);
@@ -139,7 +142,7 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.match(pasukta, /width="1200" height="1600"/);
 
   const busena = JSON.parse(readFileSync(`${dist}/admin/busena.json`, 'utf8')) as { kiekiai: object; dydziai: { nuotraukos: number }; domenas: unknown };
-  assert.deepEqual(busena.kiekiai, { darbai: 14, nuotraukos: DARBAI.reduce((s, d) => s + d.etapai.length, 0) + 2 + 2 + 2 + 1 + 1 + 1 + 1 });
+  assert.deepEqual(busena.kiekiai, { darbai: 15, nuotraukos: DARBAI.reduce((s, d) => s + d.etapai.length, 0) + 2 + 2 + 2 + 1 + 1 + 1 + 1 + 1 });
   assert.ok(busena.dydziai.nuotraukos > 100_000);
   assert.deepEqual(busena.domenas, { vardas: 'augdeiva.lt', iki: DOMENAS_IKI });
   assert.match(puslapis('admin/bukle/'), /data-eilute="domenas"/);
@@ -171,7 +174,7 @@ test('darbų dar nėra – taip svetainė paleidžiama', async () => {
   assert.deepEqual(mygtukai(virsaus(pradzia)), ['tel:+37060000001', 'mailto:pavyzdys@example.com']);
   assert.doesNotMatch(pradzia, /Žiūrėti darbus|Atlikti objektai|<figure/);
   const blokas = tekstas(dalis(pradzia, 'section', 'id="kontaktai"'));
-  assert.match(blokas, /^Paskambinkite – aptarsime jūsų statybą \+370 600 00001 Vardenis Pavardenis, vadovas Skambinti Rašyti el\. laišką El\. paštas pavyzdys@example\.com Kur dirbame Kauno r\. ir visa Lietuva Įmonė MB „Pavyzdys“ Įmonės kodas 000000000 PVM mokėtojo kodas LT000000000000$/);
+  assert.match(blokas, /^Paskambinkite – aptarsime jūsų namo statybą \+370 600 00001 Vardenis Pavardenis, vadovas Skambinti Rašyti el\. laišką El\. paštas pavyzdys@example\.com Kur dirbame Kauno r\. ir visa Lietuva Įmonė MB „Pavyzdys“ Įmonės kodas 000000000 PVM mokėtojo kodas LT000000000000$/);
   assert.match(tekstas(dalis(pradzia, 'footer', '')), /^© 2026 MB „Pavyzdys“ Buveinė: Bandomoji g\. 1, Kauno r\. sav\., LT-00000 Privatumas$/);
   assert.equal(pradzia.match(/Bandomoji g\./g), null, 'numeris prie gatvės nelaužomas');
   assert.equal(beTarpu(pradzia).split('Bandomoji g. 1').length - 1, 1, 'buveinė – tik poraštėje');
@@ -229,7 +232,7 @@ test('darbas be vietos, aprašo ir rūšių; kontaktuose nėra telefono; faktų 
   assert.match(beTarpu(dalis(pradzia, 'figcaption', '')), />Pavyzdys: rūsys<\/a>/, 'be kablelio gale');
   assert.doesNotMatch(pradzia, /virsus__faktai|tel:|Skambinti|Buveinė/);
   assert.deepEqual(mygtukai(virsaus(pradzia)), ['mailto:pavyzdys@example.com']);
-  assert.match(tekstas(dalis(pradzia, 'section', 'id="kontaktai"')), /^Parašykite – aptarsime jūsų statybą Vardenis/);
+  assert.match(tekstas(dalis(pradzia, 'section', 'id="kontaktai"')), /^Parašykite – aptarsime jūsų namo statybą Vardenis/);
   assert.equal(tekstas(dalis(puslapis(`darbai/${id(TRUMPAS)}/`), 'aside', 'class="faktai"')), 'Metai 2026 Rašyti el. laišką');
 });
 

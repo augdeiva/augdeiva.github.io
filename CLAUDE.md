@@ -21,7 +21,7 @@ Prieš siunčiant: `npm run build`. Pakeitus kodą ar išvaizdą – dar `npm ru
 ## Struktūra
 
 ```
-src/darbai/       darbai: <data-pavadinimas>/index.yml ir nuotraukos šalia (kuria /admin; kol darbų nėra, nėra ir katalogo)
+src/darbai/       darbai: <diena-pavadinimas>/index.yml ir nuotraukos šalia (kuria /admin; kol darbų nėra, nėra ir katalogo)
 src/data/         vieno failo skiltys: pradzia, paslaugos, apie, kontaktai, nustatymai
 src/lib/          logika. adresas – svetainės adresas ir indeksavimo jungiklis; atranka – rūšys ir kurie darbai kur
                   rodomi; darbai – jų skaitymas; duomenys – kitų skilčių skaitymas; patirtis – „16 metų patirtis“;
@@ -46,7 +46,8 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Laukas keičiamas trijose vietose kartu: `src/lib/darbai.ts` arba `src/lib/duomenys.ts`, `public/admin/config.yml` ir jį rodantis puslapis (ar laukai sutampa, tikrina `tests/cms.test.ts`).
 - Skaitymas tyčia atlaidus: užsakovo klaida neturi sustabdyti kūrimo. Netinkama reikšmė laikoma neįvesta; darbas be pavadinimo ar be nė vienos tinkamos nuotraukos praleidžiamas, sugadinta ar dingusi nuotrauka – taip pat, o apie tai įspėjama (`ispeti()`; „Actions“ lange – geltonas pranešimas). Lankytojas niekada nemato sulūžusio paveikslėlio.
 - Turinys – ne „Astro“ turinio kolekcijos, o tiesiai skaitomi YAML failai: kolekcijoms sugadinta nuotrauka sustabdytų kūrimą. Todėl katalogo `src/content` nėra.
-- Darbo adresas – jo katalogo vardas `YYYY-MM-DD-pavadinimas`; jis nustatomas sukūrus ir vėliau nekeičiamas, net pakeitus pavadinimą ar datą. Rikiuojama pagal lauką `data`; jo nesant – pagal datą iš katalogo vardo. Lankytojui rodomi tik metai.
+- Darbo adresas – jo katalogo vardas `YYYY-MM-DD-pavadinimas`; diena – sukūrimo. Jis nustatomas sukūrus ir vėliau nekeičiamas, net pakeitus pavadinimą ar datą. Pirmųjų aštuonių darbų katalogai dienos neturi (`objektas-1`…).
+- Darbas be pabaigos datos – įprasta būsena, apie ją neįspėjama; įspėjama tik dėl sugadintos. Rikiuojama pagal lauką `data`; jo nesant – pagal dieną iš katalogo vardo (todėl naujas darbas rodomas pirmas), o jei ir jos nėra – sąrašo gale. Lankytojui rodomi tik metai ir tik iš `data`: kada darbas įkeltas, nepasako, kada jis baigtas.
 - Rūšys – `RUSYS` (`atranka.ts`), darbas gali turėti nuo nė vienos iki visų. Jų `id` yra ir adrese (`/darbai/#stogai`), todėl nekeičiamas; vardai kartojami `config.yml`. Rodoma visada `RUSYS` tvarka, nesvarbu, kuria pažymėta.
 - Paslaugos (skyrius „Ką statome“) su darbų rūšimis nesusietos: tai du atskiri sąrašai.
 - Patirtis – `patirtis_nuo` (metai). „N metų patirtis“ suskaičiuojama kuriant, o naršyklėje pataisoma `metai.ts`, todėl sausio 1 d. nieko publikuoti nereikia. Taip pat keičiasi poraštės metai.
@@ -108,6 +109,8 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Iš svetimų serverių CMS vis dar siunčiasi šriftus, ženklų šriftą ir HEIC biblioteką, o `unpkg.com` klausia, ar yra naujesnė versija. Viso to nepasiekiant langas veikia, tik vietoj ženklų matomi jų vardai, o „Chrome“ nepriima HEIC.
 - `src/scripts/rodiklis.ts` – talpos juostelė po CMS; `ikelimai.ts` – neleidžia išsaugoti darbo, kurio nuotraukos netilptų. Neatpažinus lango ar negavus duomenų – nerodoma ir netrukdoma.
 - `skip_ci` nenurodyta tyčia: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“. Nurodžius bet kurią reikšmę, atsirastų „Publish Changes“ ir „Save without Publishing“.
+- Numatytųjų reikšmių (`default`) laukams nedėti: CMS jas pritaiko ir atidarytam senam įrašui, kuriame lauko nėra, ir išsaugojus ką kita jos patenka į failą. Dėl to `data` jos neturi, o sukūrimo dieną į katalogo vardą įrašo `slug` šablonas (tikrina `cms.test.ts` ir `administravimas.ekranai.ts`).
+- `/admin` darbų sąrašas rikiuojamas pagal sukūrimo dieną (`sortable_fields` šablonas iš katalogo vardo): pagal `data` darbai be jos būtų gale. Etiketę šablonui 5.26.1 versijoje galima duoti tik sąrašo pavidalu (`- { field, label, default_sort }`).
 - Darbų rūšys – varnelės, o ne išskleidžiamas sąrašas: `dropdown_threshold` turi būti didesnis už rūšių skaičių.
 - Išjungta tai, ko užsakovui nereikia: peržiūra, antra skiltis, „AI Assistant“, svetimų nuotraukų bibliotekos, adreso (`slug`) keitimas. „Save as Template…“ konfigūracija nepaslepiama.
 - `description` CMS rodo tik kolekcijai („Darbai“). Vieno failo skiltims (`singletons`) jo nėra – paaiškinimai rašomi laukų užuominose (`hint`). Apie nesuprastus nustatymus CMS praneša naršyklės konsolėje; tai tikrina `administravimas.ekranai.ts`.
@@ -126,7 +129,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Adresas – `https://augdeiva.lt` (be `www`, be brūkšnio gale). Jį nustato `SVETAINE` faile `src/lib/adresas.ts`; iš ten – kanoniniai ir bendrinimo adresai, struktūriniai duomenys, svetainės žemėlapis, `robots.txt`, būklės puslapio domeno eilutė ir „Actions“ pranešimų nuorodos. Ranka jis pakartotas tik ten, kur kodo nėra: `public/admin/config.yml` (`site_url`, `display_url` ir `domenas_iki` užuomina; ar sutampa, tikrina `tests/cms.test.ts`) ir `README.md`. Testuose tikrasis adresas įrašytas tyčia.
 - `www.augdeiva.lt` ir `augdeiva.github.io` į jį nukreipia „GitHub“. Savas domenas įrašytas „GitHub“ → Settings → Pages; failo `CNAME` nereikia, nes publikuojama per „Actions“. Domenas registruotas „Getspace“, ten pat ir DNS.
 - Repozitorijos vardas `augdeiva/augdeiva.github.io` – ne svetainės adresas, jis nesikeičia (`src/lib/github.ts`, `config.yml` `repo`).
-- **Pratęsus domeną** – tik nauja data: `/admin` → „Svetainės nustatymai“ → „Domenas apmokėtas iki“ (`domenas_iki` faile `src/data/nustatymai.yml`). Sąskaita už pratęsimą ateina kiekvieną rugpjūtį ir apmokama ranka; įrašoma ne registro galiojimo pabaiga, o kitas mokėjimo terminas. Būklės puslapis ima raginti likus 90 dienų, likus mažiau nei 30 – rodo klaidą (`bukle.ts`).
+- **Pratęsus domeną** – tik nauja data: `/admin` → „Svetainės nustatymai“ → „Domenas apmokėtas iki“ (`domenas_iki` faile `src/data/nustatymai.yml`). Sąskaita už pratęsimą ateina kiekvieną rugpjūtį ir apmokama ranka; įrašoma ne registro galiojimo pabaiga, o kitas mokėjimo terminas. Būklės puslapis ima raginti likus mažiau nei 30 dienų, likus mažiau nei 7 – rodo klaidą (`bukle.ts`): anksčiau sąskaitos dar nėra ir apmokėti nėra ko.
 - **Paieškai svetainė atidaryta.** `noindex` visada turi tik 404 ir `/admin/` puslapiai, o `/darbai/` – kol darbų nėra; jų nėra ir žemėlapyje.
 - **Laikino adreso režimas** paliktas bandymams: adresui baigiantis `github.io`, `INDEKSUOJAMA` išsijungia – visi puslapiai su `noindex`, be kanoninio adreso, žemėlapio nėra, `robots.txt` draudžia viską, domeno eilutės nėra. Taip svetainė neatsirastų paieškoje dviem adresais, jei ją tektų rodyti be domeno. Pasižiūrėti – `AD_ADRESAS=https://augdeiva.github.io npm run build`; abu režimus tikrina `tests/kurimas.test.ts`.
 - Pakeitus domeną: `SVETAINE`, `config.yml`, `README.md`, tikrasis adresas testuose, „Pages“ nustatymai ir DNS. `/admin` raktas naršyklėje saugomas kiekvienam adresui atskirai – naujuoju reikia prisijungti iš naujo.

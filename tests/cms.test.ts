@@ -45,10 +45,10 @@ test('vietinės bibliotekų kopijos – tų versijų, kurių prašo CMS', () => 
   }
 });
 
-interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; fields?: Laukas[] }
-interface Skiltis { name: string; file?: string; folder?: string; fields: Laukas[] }
+interface Laukas { name: string; label: string; widget: string; type?: string; format?: string; options?: { value: string; label: string }[]; multiple?: boolean; pattern?: [string, string]; required?: boolean; hint?: string; default?: unknown; dropdown_threshold?: number; fields?: Laukas[] }
+interface Skiltis { name: string; file?: string; folder?: string; slug?: { template: string }; fields: Laukas[] }
 const k = YAML.parse(readFileSync(path.join(ADMIN, 'config.yml'), 'utf8')) as {
-  backend: { repo: string }; site_url: string; display_url: string; collections: [Skiltis]; singletons: Skiltis[];
+  backend: { repo: string }; site_url: string; display_url: string; slug: { timezone: string }; collections: [Skiltis]; singletons: Skiltis[];
 };
 const laukai = (s: Skiltis): string[] => s.fields.map((l) => l.name);
 /** Laukai, kuriuos skaito kodas: vardai jo schemoje – z.object({ … }). */
@@ -72,6 +72,16 @@ test('/admin laukai – tie, kuriuos skaito svetainė', () => {
   }
 });
 
+test('darbo data nebūtina ir be numatytosios reikšmės, o sukūrimo diena – katalogo varde', () => {
+  const [darbai] = k.collections;
+  const data = darbai.fields.find((l) => l.name === 'data');
+  assert.deepEqual([data?.widget, data?.type, data?.format, data?.required], ['datetime', 'date', 'YYYY-MM-DD', false]);
+  // Numatytąją reikšmę CMS pritaiko ir atidarytam senam įrašui – jis gautų šios dienos datą
+  for (const s of [darbai, ...k.singletons]) for (const l of s.fields) assert.equal(l.default, undefined, `${s.name}: ${l.name}`);
+  assert.equal(darbai.slug?.template, '{{year}}-{{month}}-{{day}}-{{fields.pavadinimas}}');
+  assert.equal(k.slug.timezone, 'local');
+});
+
 test('sąrašų eilutės (paslaugos, vertybės) – pavadinimas ir sakinys', () => {
   for (const [skiltis, sarasas] of [['paslaugos', 'sarasas'], ['apie', 'vertybes']]) {
     const l = k.singletons.find((s) => s.name === skiltis)?.fields.find((x) => x.name === sarasas);
@@ -89,4 +99,5 @@ test('domeno apmokėjimo data: laukas yra, datos pavidalas – tas, kurį supran
   const l = k.singletons.find((s) => s.name === 'nustatymai')?.fields.find((x) => x.name === 'domenas_iki');
   assert.deepEqual([l?.label, l?.widget, l?.type, l?.format], ['Domenas apmokėtas iki', 'datetime', 'date', 'YYYY-MM-DD']);
   assert.ok(l?.hint?.includes(` ${domenoVardas(SVETAINE)}.`), 'CLAUDE.md, „Svetainės adresas ir domenas“');
+  assert.match(l?.hint ?? '', /metais vėlesnė/, 'šalia lauko – mygtukas „Today“');
 });

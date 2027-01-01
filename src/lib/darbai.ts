@@ -15,9 +15,11 @@ export interface Darbas {
   id: string;
   pavadinimas: string;
   vieta: string;
-  /** Pabaigos data: pagal ją rikiuojama, o rodomi tik metai. */
-  data: Iso | undefined;
+  /** Pabaigos metai; datos neįrašius – tuščia. */
   metai: string;
+  /** Diena, pagal kurią rikiuojama: pabaigos, o jos nesant – sukūrimo (iš katalogo vardo). Lankytojui nerodoma: kada
+      darbas įkeltas, nepasako, kada jis baigtas. */
+  eile: Iso;
   /** Nuo nė vienos iki visų, nustatyta tvarka. */
   rusys: Rusis[];
   /** Bent viena; pirmoji – viršelis. */
@@ -42,8 +44,8 @@ async function darbas(id: string): Promise<Darbas | undefined> {
     ispeti(`darbai/${id}: nėra pavadinimo – darbas nerodomas`);
     return undefined;
   }
-  const data = [d.data, id.slice(0, 10)].find(arData);
-  if (data !== d.data) ispeti(`darbai/${id}: netinkama data „${d.data}“ – ${data ? `laikoma ${data}` : 'darbas rodomas be metų, sąrašo gale'}`);
+  const data = arData(d.data) ? d.data : '';
+  if (data !== d.data) ispeti(`darbai/${id}: netinkama data „${d.data}“ – darbas rodomas be metų`);
   const rusys = RUSYS.filter((r) => d.rusys.includes(r.id));
   for (const r of d.rusys) if (!RUSYS.some((x) => x.id === r)) ispeti(`darbai/${id}: nežinoma darbų rūšis „${r}“ – nerodoma`);
 
@@ -59,7 +61,7 @@ async function darbas(id: string): Promise<Darbas | undefined> {
     ispeti(`darbai/${id}: nėra nė vienos tinkamos nuotraukos – darbas nerodomas`);
     return undefined;
   }
-  return { id, pavadinimas: d.pavadinimas, vieta: d.vieta, data, metai: data?.slice(0, 4) ?? '', rusys, nuotraukos: [pirma, ...kitos], aprasas: d.aprasas };
+  return { id, pavadinimas: d.pavadinimas, vieta: d.vieta, metai: data.slice(0, 4), eile: [data, id.slice(0, 10)].find(arData) ?? '', rusys, nuotraukos: [pirma, ...kitos], aprasas: d.aprasas };
 }
 
 async function visi(): Promise<Darbas[]> {
@@ -70,7 +72,7 @@ async function visi(): Promise<Darbas[]> {
     ispeti(`darbai/${id}: nėra failo index.yml – katalogas praleidžiamas`);
     return false;
   }).map(darbas))).filter((d) => d !== undefined);
-  return rasti.sort((a, b) => (b.data ?? '').localeCompare(a.data ?? '') || a.id.localeCompare(b.id));
+  return rasti.sort((a, b) => b.eile.localeCompare(a.eile) || a.id.localeCompare(b.id));
 }
 
 let nuskaityti: Promise<Darbas[]> | undefined;

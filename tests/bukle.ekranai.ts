@@ -49,7 +49,8 @@ test.describe('būklės puslapis', () => {
   }
 
   for (const [dienu, isvada, sakinys, lygis] of [
-    [60, 'Reikia dėmesio: artėja domeno pratęsimas.', 'augdeiva.lt apmokėtas iki {data} Liko 60 dienų – pratęskite ir pataisykite datą „Svetainės nustatymuose“.', 'demesio'],
+    [20, 'Reikia dėmesio: artėja domeno pratęsimas.', 'augdeiva.lt apmokėtas iki {data} Liko 20 dienų – pratęskite ir pataisykite datą „Svetainės nustatymuose“.', 'demesio'],
+    [40, 'Viskas gerai.', 'augdeiva.lt apmokėtas iki {data}', 'gerai'],
     [-1, 'Reikia dėmesio: baigiasi arba jau baigėsi domeno galiojimas.', 'augdeiva.lt buvo apmokėtas iki {data} Pratęskite domeną ir pataisykite datą „Svetainės nustatymuose“.', 'klaida'],
     [null, 'Reikia dėmesio: artėja domeno pratęsimas.', 'Nežinoma, iki kada apmokėtas augdeiva.lt – įrašykite datą „Svetainės nustatymuose“.', 'demesio'],
   ] as const) {
@@ -163,6 +164,7 @@ test.describe('administravimo langas', () => {
 
   test('kai vietos užtenka arba būklė nežinoma – išsaugoma', async ({ page }) => {
     await apsimesti(page, busena(0.5));
+    await page.clock.setFixedTime(new Date('2026-07-20T12:00:00+03:00')); // ši diena – katalogo varde
     await atidarytiCms(page);
     await naujasDarbas(page);
     await expect.poll(() => irasai(page)).toEqual(['2026-07-20-bandomasis-azuolu-gatves-namas/foto.webp', '2026-07-20-bandomasis-azuolu-gatves-namas/index.yml']);
@@ -189,7 +191,7 @@ test.describe('administravimo langas', () => {
   }
 
   test('rodiklis: domenas baigiasi', async ({ page }) => {
-    await apsimesti(page, busena(0.13, { domenas: { vardas: 'augdeiva.lt', iki: poDienu(10) } }));
+    await apsimesti(page, busena(0.13, { domenas: { vardas: 'augdeiva.lt', iki: poDienu(5) } }));
     await atidarytiCms(page);
     await expect(rodiklis(page)).toHaveText('✕Talpa 13 % – pratęskite domeną');
     await expect(rodiklis(page)).toHaveAttribute('data-lygis', 'klaida');
@@ -199,7 +201,6 @@ test.describe('administravimo langas', () => {
 async function naujasDarbas(page: Page, vardas = 'Bandomasis ąžuolų gatvės namas'): Promise<void> {
   await page.goto('/admin/#/collections/darbai/new');
   await page.getByRole('textbox', { name: 'Pavadinimas' }).fill(vardas);
-  await page.locator('input[type="date"]').first().fill('2026-07-20');
   await page.locator('[data-key-path="nuotraukos"] input[type="file"]').first().setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: await paveikslas(page) });
   await expect(page.locator('[data-key-path^="nuotraukos"] img[src^="blob:"]').first()).toBeVisible();
   await page.getByRole('button', { name: 'Save' }).click();

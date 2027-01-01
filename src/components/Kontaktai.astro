@@ -6,7 +6,7 @@ import { adresas } from '../lib/tekstas.ts';
 import RasytiLaiska from './RasytiLaiska.astro';
 import Telefonas from './Telefonas.astro';
 const k = kontaktai();
-const kvietimas = k.skambinti ? 'Paskambinkite – aptarsime jūsų statybą' : k.epastas ? 'Parašykite – aptarsime jūsų statybą' : 'Kontaktai';
+const kvietimas = k.skambinti ? 'Paskambinkite – aptarsime jūsų namo statybą' : k.epastas ? 'Parašykite – aptarsime jūsų namo statybą' : 'Kontaktai';
 const asmuo = [k.vardas, k.pareigos].filter(Boolean).join(', ');
 const eilutes = ([
   ['Kur dirbame', adresas(k.kur_dirbame)], ['Įmonė', k.imone], ['Įmonės kodas', k.imones_kodas], ['PVM mokėtojo kodas', k.pvm_kodas],

@@ -5,7 +5,7 @@ const aplinka = (globalThis as { process?: { env?: Record<string, string | undef
 export const SVETAINE = aplinka?.['AD_ADRESAS'] ?? 'https://augdeiva.lt';
 export const PAVADINIMAS = 'Augdeiva';
 /** Pradžios puslapio antraštė paieškos sistemoms. */
-export const ANTRASTE = 'Augdeiva – statybos darbai nuo pamatų iki raktų, Kauno r.';
+export const ANTRASTE = 'Augdeiva – statybos darbai nuo pamatų iki raktų, Kaunas';
 
 /** Savas domenas. „github.io“ – ne mūsų, jo pratęsti nereikia, todėl svetainei veikiant laikinu adresu – null, ir
     būklės puslapyje domeno eilutės nėra. */

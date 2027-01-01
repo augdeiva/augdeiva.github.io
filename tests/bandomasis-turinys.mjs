@@ -96,6 +96,7 @@ async function netvarkingiDarbai(rasyti, saknis) {
     foto('2023-05-04-be-pavadinimo', 'a.webp', { etapas: 0 }, (s) => s.webp()),
     foto('2023-05-01-be-datos', 'a.webp', { nr: 1 }, (s) => s.webp()),
     foto('be-datos-visai', 'a.webp', { plotis: 400, aukstis: 300 }, (s) => s.webp()),
+    foto('objektas-be-datos', 'a.webp', { nr: 2, etapas: 4 }, (s) => s.webp()),
   ]);
   darbas('2023-05-09-pasukta', { pavadinimas: 'Bandomoji pasukta nuotrauka', vieta: 'Kaunas', rusys: ['muras'], nuotraukos: ['IMG_1.jpg', 'IMG_2.jpg'], data: '2023-05-09' });
   darbas('2023-05-08-stacios', { pavadinimas: 'Bandomosios stačios nuotraukos', rusys: ['stogai'], nuotraukos: ['a.webp', 'b.webp'], data: '2023-05-08' });
@@ -112,6 +113,8 @@ async function netvarkingiDarbai(rasyti, saknis) {
   writeFileSync(failas('2023-05-02-sugadintas', 'a.webp'), 'tai ne nuotrauka');
   darbas('2023-05-02-sugadintas', { pavadinimas: 'Bandomasis sugadintas', nuotraukos: ['a.webp'], data: '2023-05-02' });
   darbas('2023-05-01-be-datos', { pavadinimas: 'Bandomasis be datos', nuotraukos: ['a.webp'] });
+  // Kaip pirmieji tikri darbai: nei datos, nei dienos katalogo varde
+  darbas('objektas-be-datos', { pavadinimas: 'Bandomasis objektas be datos', nuotraukos: ['a.webp'] });
   darbas('be-datos-visai', { pavadinimas: 'Bandomasis visai be datos', nuotraukos: ['a.webp'], data: 'vakar' });
   rasyti('darbai/2023-04-01-ne-yaml/index.yml', 'pavadinimas: "neuždaryta\n  - x');
   mkdirSync(path.join(saknis, 'darbai/2023-03-01-tuscias-katalogas'), { recursive: true });

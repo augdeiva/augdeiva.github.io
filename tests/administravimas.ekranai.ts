@@ -8,8 +8,21 @@ test.skip(({ browserName }) => browserName !== 'chromium', '„Playwright“ „
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, actionTimeout: 10_000 });
 
 const NAUJAS = '2026-12-29-gyvenamasis-namas-prie-azuolyno';
+/** Diena, kurią „kuriamas“ naujas darbas: ji patenka į katalogo vardą. */
+const siandien = (page: Page): Promise<void> => page.clock.setFixedTime(new Date('2026-12-29T12:00:00+02:00'));
 const irasai = async (page: Page): Promise<string[]> => [...(await vietiniaiFailai(page, 'src/darbai')).keys()];
-const yaml = async (page: Page): Promise<string> => (await vietiniaiFailai(page, 'src/darbai')).get(`${NAUJAS}/index.yml`)?.toString() ?? '';
+const yaml = async (page: Page, darbas = NAUJAS): Promise<string> => (await vietiniaiFailai(page, 'src/darbai')).get(`${darbas}/index.yml`)?.toString() ?? '';
+/** Darbų sąrašas /admin, iš viršaus. */
+const sarasas = async (page: Page): Promise<string[]> => {
+  await page.goto('/admin/#/collections/darbai');
+  await page.getByRole('row').first().waitFor();
+  return (await page.getByRole('row').allInnerTexts()).map((t) => t.trim());
+};
+async function atverti(page: Page, pavadinimas: string): Promise<void> {
+  await page.goto('/admin/#/collections/darbai');
+  await page.getByRole('row').getByText(pavadinimas, { exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Pavadinimas' })).toHaveValue(pavadinimas);
+}
 
 /** Telefono nuotrauka: pasukta tik EXIF žyma, su fotografavimo vieta. Piešinys, ne tikra nuotrauka. */
 async function foto(vardas: string, plotis: number, aukstis: number, pasukta = false): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
@@ -25,6 +38,7 @@ async function pazymeti(page: Page, ...rusys: string[]): Promise<void> {
 
 test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, ištrynimas', async ({ page }) => {
   await apsimesti(page, busena(0.13));
+  await siandien(page);
   await atidarytiVietineSaugykla(page, {
     'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
     'src/data/kontaktai.yml': 'telefonas: "+37060000001"\n',
@@ -34,7 +48,7 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
     await page.goto('/admin/#/collections/darbai/new');
     await page.getByRole('textbox', { name: 'Pavadinimas' }).fill('Gyvenamasis namas prie ąžuolyno');
     await page.getByRole('textbox', { name: 'Vieta' }).fill('Kauno r.');
-    await page.locator('input[type="date"]').first().fill('2026-12-29');
+    await page.locator('input[type="date"]').first().fill('2025-06-30');
     await page.locator('[data-key-path="nuotraukos"] input[type="file"]').first().setInputFiles([await foto('IMG_0001.JPG', 4032, 3024, true), await foto('IMG_0002.JPG', 4032, 3024), await foto('Nuotrauka ąčę.jpg', 640, 480)]);
     // CMS nuotrauką rodo tik patekusią į ekraną
     const ikeltos = page.locator('[data-key-path^="nuotraukos"]').getByRole('button', { name: /^Preview/ });
@@ -57,7 +71,7 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
     expect(y).toMatch(/^vieta: Kauno r\.$/m);
     expect(y).toMatch(/^nuotraukos:\n\s+- img_0001\.webp\n\s+- img_0002\.webp\n\s+- nuotrauka-ace\.webp$/m);
     expect(y).toMatch(/^rusys:\n\s+- pamatai\n\s+- stogai\n\s+- tinklai$/m);
-    expect(y).toMatch(/^data: ['"]?2026-12-29['"]?$/m);
+    expect(y, 'kataloge – sukūrimo diena, faile – įrašyta pabaigos').toMatch(/^data: ['"]?2025-06-30['"]?$/m);
   });
 
   await test.step('pataisymas: naujas pavadinimas adreso nekeičia', async () => {
@@ -84,6 +98,47 @@ test('naujas darbas su trimis nuotraukomis ir trimis rūšimis, pataisymas, išt
   });
 });
 
+test('darbas be datos: atidarius ir pataisius ką kita data neatsiranda; ją galima įrašyti ir ištrinti', async ({ page }) => {
+  await apsimesti(page, busena(0.13));
+  await siandien(page);
+  await atidarytiVietineSaugykla(page, {
+    'src/darbai/objektas-1/index.yml': 'pavadinimas: Pirmas objektas\nnuotraukos:\n  - a.webp\n',
+    'src/darbai/objektas-2/index.yml': 'pavadinimas: Antras objektas\nnuotraukos:\n  - a.webp\n',
+    'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
+  });
+  const data = page.locator('[data-key-path="data"] input[type="date"]');
+  const issaugoti = (): Promise<void> => page.getByRole('button', { name: 'Save' }).click();
+  const objektas = (): Promise<string> => yaml(page, 'objektas-1');
+
+  await atverti(page, 'Pirmas objektas');
+  await expect(data).toHaveValue('');
+  await page.getByRole('textbox', { name: 'Pavadinimas' }).fill('Pataisytas objektas');
+  await issaugoti();
+  await expect.poll(objektas).toBe('pavadinimas: Pataisytas objektas\nnuotraukos:\n  - a.webp\n');
+
+  await atverti(page, 'Pataisytas objektas');
+  await data.fill('2024-05-06');
+  await issaugoti();
+  await expect.poll(objektas).toMatch(/^data: ['"]?2024-05-06['"]?$/m);
+
+  await atverti(page, 'Pataisytas objektas');
+  await expect(data).toHaveValue('2024-05-06');
+  await page.locator('[data-key-path="data"]').getByRole('button', { name: 'Clear' }).click();
+  await expect(data).toHaveValue('');
+  await issaugoti();
+  await expect.poll(objektas).not.toMatch(/data/);
+
+  // Naujas darbas datos irgi neturi, bet ir /admin sąraše, ir svetainėje (pagal katalogo vardą) yra pirmas
+  await page.goto('/admin/#/collections/darbai/new');
+  await page.getByRole('textbox', { name: 'Pavadinimas' }).fill('Naujausias');
+  await expect(data).toHaveValue('');
+  await page.locator('[data-key-path="nuotraukos"] input[type="file"]').first().setInputFiles(await foto('a.jpg', 640, 480));
+  await expect(page.locator('[data-key-path^="nuotraukos"] img[src^="blob:"]').first()).toBeVisible();
+  await issaugoti();
+  await expect.poll(() => yaml(page, '2026-12-29-naujausias')).toBe('pavadinimas: Naujausias\nnuotraukos:\n  - a.webp\n');
+  expect(await sarasas(page)).toEqual(['Naujausias', 'Senas darbas', 'Antras objektas', 'Pataisytas objektas']);
+});
+
 test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis nuo“ – tik metai', async ({ page }) => {
   // CMS konsolėje praneša apie nustatymus, kurių nesupranta, – jų vadovas lange nematytų
   const nesuprasta: string[] = [];
@@ -91,13 +146,14 @@ test('pradžios puslapis: darbas viršuje pasirenkamas iš sąrašo, „patirtis
   await apsimesti(page, busena(0.13));
   await atidarytiVietineSaugykla(page, {
     'src/darbai/2026-01-05-senas-darbas/index.yml': 'pavadinimas: Senas darbas\nnuotraukos:\n  - a.webp\ndata: 2026-01-05\n',
-    'src/darbai/2026-03-01-kitas/index.yml': 'pavadinimas: Kitas\nnuotraukos:\n  - a.webp\ndata: 2026-03-01\n',
+    'src/darbai/objektas-1/index.yml': 'pavadinimas: Kitas\nnuotraukos:\n  - a.webp\n',
     'src/data/pradzia.yml': "sukis: Šūkis\nvietove: Vieta\npatirtis_nuo: '2010'\n",
   });
   const irasyta = async (): Promise<string> => (await vietiniaiFailai(page, 'src/data')).get('pradzia.yml')?.toString() ?? '';
   await page.goto('/admin/#/collections/_singletons/entries/pradzia');
   await expect(page.getByRole('textbox', { name: 'Vietovė' })).toHaveValue('Vieta');
   await page.locator('[data-key-path="darbas"] button[aria-haspopup="listbox"], [data-key-path="darbas"] [role="combobox"]').first().click();
+  await expect(page.getByRole('option', { name: 'Kitas', exact: true }), 'be datos – be tuščių skliaustų').toBeVisible();
   await page.getByRole('option', { name: /Senas darbas/ }).click();
   const metai = page.getByRole('textbox', { name: 'Patirtis nuo (metai)' });
   await metai.fill('16 metų');

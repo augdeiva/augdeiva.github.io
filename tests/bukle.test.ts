@@ -81,13 +81,14 @@ test('skaičiai žodžiais', () => {
   assert.equal(pedsakas(12e6, 40), 300_000);
 });
 
-test('domeno datos slenksčiai: 90 ir 30 dienų', () => {
+test('domeno datos slenksčiai: 30 ir 7 dienos', () => {
   const d = (iki: string | null): ReturnType<typeof domenas> => domenas({ vardas: 'pavyzdys.lt', iki }, SIANDIEN);
   const l = (iki: string | null): string => d(iki).lygis;
-  assert.equal(l('2027-05-30'), 'gerai'); // 90 d.
-  assert.equal(l('2027-05-29'), 'demesio'); // 89 d.
-  assert.equal(l('2027-03-31'), 'demesio'); // 30 d.
-  assert.equal(l('2027-03-30'), 'klaida'); // 29 d.
+  assert.equal(l('2027-05-30'), 'gerai'); // 90 d. – sąskaitos dar nėra, tad ir raginti nėra ko
+  assert.equal(l('2027-03-31'), 'gerai'); // 30 d.
+  assert.equal(l('2027-03-30'), 'demesio'); // 29 d.
+  assert.equal(l('2027-03-08'), 'demesio'); // 7 d.
+  assert.equal(l('2027-03-07'), 'klaida'); // 6 d.
   assert.equal(l(SIANDIEN), 'klaida');
   assert.equal(l('2027-02-28'), 'klaida');
   assert.equal(l(null), 'demesio');

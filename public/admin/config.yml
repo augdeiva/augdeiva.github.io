@@ -73,14 +73,22 @@ collections:
       update: 'Darbas pakeistas: {{fields.pavadinimas | default(''{{slug}}'')}}'
       delete: 'Darbas ištrintas: {{slug}}'
     identifier_field: pavadinimas
-    # Adresas sudaromas iš datos ir pavadinimo ir vėliau nesikeičia, net pakeitus pavadinimą
-    slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
+    # Adresas sudaromas iš sukūrimo dienos ir pavadinimo ir vėliau nesikeičia, net pakeitus pavadinimą. Pagal šią dieną
+    # rikiuojamas darbas be pabaigos datos, todėl naujas darbas iškart rodomas pirmas
+    slug: { template: '{{year}}-{{month}}-{{day}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{pavadinimas}}'
-    sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
+    # Pirmi – paskiausiai sukurti (diena – iš katalogo vardo). Pagal pabaigos datą darbai be jos būtų sąrašo gale,
+    # ir ką tik įkelto darbo vadovas telefone nerastų
+    sortable_fields:
+      - { field: "{{slug | truncate(10, '') | date('YYYY-MM-DD')}}", label: Sukūrimo diena, default_sort: desc }
+      - data
+      - pavadinimas
     fields:
       - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Trumpai, koks objektas, pvz.: Gyvenamasis namas." }
       - { name: vieta, label: Vieta, widget: string, required: false, hint: "Miestas ar rajonas, pvz.: Kauno r. Tikslaus kliento adreso nerašykite – jį matytų visi." }
-      - { name: data, label: Pabaigos data, widget: datetime, type: date, format: YYYY-MM-DD, default: '{{now}}', hint: "Kada darbas baigtas. Svetainėje matomi tik metai; naujausi darbai rodomi pirmi. Jei tikslios dienos neprisimenate, tinka bet kuri tų metų diena." }
+      # Numatytosios reikšmės (default) tyčia nėra: CMS ją įrašo ir atidarius seną darbą be datos, tad pataisius bet ką
+      # kita jis gautų šios dienos datą ir šoktų į sąrašo pradžią
+      - { name: data, label: Pabaigos data, widget: datetime, type: date, format: YYYY-MM-DD, required: false, hint: "Nebūtina. Kada darbas baigtas – svetainėje rodomi tik metai, tinka bet kuri tų metų diena. Palikus tuščią, metų nebus, o naujas darbas vis tiek bus rodomas pirmas." }
       - name: nuotraukos
         label: Nuotraukos
         widget: image
@@ -118,7 +126,7 @@ singletons:
       - { name: sukis, label: Šūkis, widget: string, required: false, hint: "Didžiausias užrašas puslapio viršuje. Trumpai – 2–4 žodžiai. Kitus šios skilties laukus galima palikti tuščius – tušti svetainėje nerodomi." }
       - { name: sukis_antra, label: Šūkio antra eilutė, widget: string, required: false, hint: "Rodoma atskira eilute iškart po šūkio. Kartu su šūkiu turi skaitytis kaip vienas sakinys." }
       - { name: ivadas, label: Sakinys po šūkiu, widget: text, required: false, hint: "Vienas sakinys – ką statote ir kam." }
-      - { name: vietove, label: Vietovė, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Kauno r. Rodoma puslapio viršuje: kol darbų nėra – namo piešinyje, vėliau – juostoje po nuotrauka." }
+      - { name: vietove, label: Vietovė, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Kaunas. Rodoma puslapio viršuje: kol darbų nėra – namo piešinyje, vėliau – juostoje po nuotrauka." }
       - { name: apreptis, label: Kur dirbate, widget: string, required: false, hint: "Trumpai, iki maždaug 30 ženklų, pvz.: Dirbame visoje Lietuvoje. Rodoma ten pat, po vietovės." }
       - name: patirtis_nuo
         label: Patirtis nuo (metai)
@@ -131,7 +139,7 @@ singletons:
         widget: relation
         collection: darbai
         value_field: '{{slug}}'
-        display_fields: ['{{pavadinimas}} ({{data}})']
+        display_fields: [pavadinimas, data]
         search_fields: [pavadinimas]
         dropdown_threshold: 0
         required: false
@@ -180,7 +188,7 @@ singletons:
       - { name: epastas, label: El. paštas, widget: string, required: false }
       - { name: vardas, label: Vardas ir pavardė, widget: string, required: false }
       - { name: pareigos, label: Pareigos, widget: string, required: false, hint: "Rodomos po pavardės, pvz.: vadovas." }
-      - { name: kur_dirbame, label: Kur dirbame, widget: string, required: false, hint: "Vietovė, ne tikslus adresas, pvz.: Kauno r. ir visa Lietuva." }
+      - { name: kur_dirbame, label: Kur dirbame, widget: string, required: false, hint: "Vietovė, ne tikslus adresas, pvz.: Kaunas ir visa Lietuva." }
       - { name: imone, label: Įmonės pavadinimas, widget: string, required: false }
       - { name: imones_kodas, label: Įmonės kodas, widget: string, required: false }
       - { name: pvm_kodas, label: PVM mokėtojo kodas, widget: string, required: false }
@@ -191,4 +199,4 @@ singletons:
     file: src/data/nustatymai.yml
     fields:
       - { name: aprasas, label: Aprašymas paieškos sistemoms, widget: text, required: false, hint: "Nebūtina. Vienas ar du sakiniai, kuriuos „Google“ gali rodyti po svetainės pavadinimu. Palikus tuščią, imamas pradžios puslapio sakinys." }
-      - { name: domenas_iki, label: Domenas apmokėtas iki, widget: datetime, type: date, format: YYYY-MM-DD, hint: "Data, iki kurios „Getspace“ apmokėtas domenas augdeiva.lt. Sąskaita ateina kiekvieną rugpjūtį – ją apmokėję įrašykite naują datą." }
+      - { name: domenas_iki, label: Domenas apmokėtas iki, widget: datetime, type: date, format: YYYY-MM-DD, hint: "Data, iki kurios „Getspace“ apmokėtas domenas augdeiva.lt. Sąskaita ateina kiekvieną rugpjūtį – ją apmokėję įrašykite naują datą. Ji paprastai yra metais vėlesnė už senąją, ne šios dienos." }

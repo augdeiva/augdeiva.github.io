@@ -19,8 +19,9 @@ const PAKANKA_VIDURKIUI = 30;
 
 const MAZEJA = 0.7;
 const BAIGIASI = 0.9;
-const DOMENAS_DEMESIO = 90;
-const DOMENAS_KLAIDA = 30;
+/* Sąskaita už domeną ateina likus kelioms savaitėms; raginti anksčiau – prašyti to, ko dar negalima padaryti */
+const DOMENAS_DEMESIO = 30;
+const DOMENAS_KLAIDA = 7;
 
 export const BUKLES_PUSLAPIS = `${SVETAINE}/admin/bukle/`;
 
