@@ -24,14 +24,14 @@ Prieš siunčiant: `npm run build`. Pakeitus kodą ar išvaizdą – dar `npm ru
 src/darbai/       darbai: <diena-pavadinimas>/index.yml ir nuotraukos šalia (kuria /admin; kol darbų nėra, nėra ir katalogo)
 src/data/         vieno failo skiltys: pradzia, paslaugos, apie, kontaktai, nustatymai
 src/lib/          logika. adresas – svetainės adresas ir indeksavimo jungiklis; atranka – rūšys ir kurie darbai kur
-                  rodomi; darbai – jų skaitymas; duomenys – kitų skilčių skaitymas; patirtis – „16 metų patirtis“;
+                  rodomi; eile – nuotraukų peržiūros eilė; darbai – jų skaitymas; duomenys – kitų skilčių skaitymas; patirtis – „16 metų patirtis“;
                   nuotraukos – dydžiai; apdorojimas – kopijų kūrimas; bukle, talpa, github – vieta ir publikavimo
                   būsena; telefonas, tekstas, datos – pavidalai; aplinka – ką kurti (tikrą ar bandomąjį turinį) ir
                   kokiai dienai; meniu – antraštės punktai; logotipas – ženklo kreivės
 src/components/   puslapių dalys. Telefonas – visi numeriai ir skambinimo mygtukai; RasytiLaiska – laiško mygtukas
-src/scripts/      naršyklės skriptai: atranka, perziura, skiltis, metai – lankytojui; bukle – būklės puslapiui; rodiklis ir
+src/scripts/      naršyklės skriptai: atranka, perziura, gretimi, braukimas, skiltis, metai – lankytojui; bukle – būklės puslapiui; rodiklis ir
                   ikelimai – administravimo langui (/admin/rodiklis.js, /admin/ikelimai.js)
-src/pages/        puslapiai; robots.txt.ts – generuojamas robots.txt; nuotraukos/ – publikuoja apdorotas nuotraukas;
+src/pages/        puslapiai; darbai/nuotraukos.json.ts – visų darbų nuotraukos peržiūrai; robots.txt.ts – generuojamas robots.txt; nuotraukos/ – publikuoja apdorotas nuotraukas;
                   admin/ – būklės puslapis, busena.json, lango skriptai
 src/styles/       augdeiva.css – dizaino etalono kopija; priedai.css – tai, ko etalone nėra; sriftai.css
 public/admin/     „Sveltia CMS“ langas, jo nustatymai ir pati CMS (sveltia-cms-<versija>/)
@@ -72,7 +72,10 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Viršus: darbas, pasirinktas per `/admin`, kitaip naujausias (`virsausDarbas`). Darbų nėra – vietoj nuotraukos faktai sudėti į namo ženklą; nėra nei darbų, nei faktų – ženklo nėra, tekstas per visą plotį (`virsus--be-zenklo`).
 - Pradžios skyriuje – iki 6 naujausių darbų be rodomo viršuje (`pradziosDarbai`, `KIEK`), „Visi darbai“ – tik kai netelpa. Vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai“ tada nėra, o vietoj „Žiūrėti darbus“ – „Rašyti el. laišką“.
 - Skyrių fonai kaitaliojasi: nesant darbų skyriaus, atspalvį gauna „Apie mus“.
-- Peržiūros langas – atskiras naršyklės istorijos įrašas (`perziura.ts`): „Atgal“ jį uždaro, uždarius kitaip įrašas atsukamas. Uždarius puslapis lieka ties paskutine žiūrėta nuotrauka.
+- Peržiūros langas verčia visų darbų nuotraukas `/darbai/` sąrašo tvarka, ratu (`eile.ts`, `perziura.ts`). Kitų darbų nuotraukos – viename faile `/darbai/nuotraukos.json`, parsiunčiamame tik atidarius langą, todėl darbo puslapis neauga kartu su darbų skaičiumi (tikrina `kurimas.test.ts`). Šio darbo nuotraukos imamos iš puslapio, todėl paspausta rodoma iškart; sąrašo nesulaukus ar nepavykus – verčiama tik jo ribose. Iš anksto siunčiama tik tolesnė nuotrauka.
+- Peržiūros langas – vienas naršyklės istorijos įrašas, kad ir kiek versta; jo būsenoje – kuri nuotrauka rodoma ir nuo kurios atidaryta. „Atgal“ jį uždaro, uždarius kitaip įrašas atsukamas. Uždarius puslapis lieka ties paskutine žiūrėta šio darbo nuotrauka, o jei žiūrėta kito darbo – ten, kur buvo.
+- Darbo puslapyje po nuotraukomis – „Ankstesnis darbas“ ir „Kitas darbas“ (`gretimi()`, sąrašo tvarka, ratu; kai darbų du – tik „Kitas“, kai vienas – nė vieno). Telefone tą patį daro braukimas per pirmąją nuotrauką (`gretimi.ts`): jis tik paspaudžia nuorodą.
+- Braukimas – tik per `braukti()` (`braukimas.ts`). Gulsčią judesį ji nuo naršyklės paslepia (`preventDefault`): vien su `touch-action` „Chromium“ po braukimo apie pusę sekundės nepriima paspaudimų. Priartinus nebraukiama.
 - Vieno darbo puslapio faktų skydas kompiuteryje limpa; netelpantis į langą – apačia (`skiltis.ts` stiliams praneša jo aukštį).
 - Be „JavaScript“: rūšių mygtukų nėra, nuotraukos atsidaro kaip paprastos nuorodos. Kas be jo neveikia, žymima klase `js-only`.
 - Viešuose puslapiuose – jokių išorinių užklausų, slapukų ir naršyklės saugyklos, todėl slapukų pranešimo nėra (tikrina `isvaizda.ekranai.ts`). Pridėjus ką nors iš kitur, pirmiausia spręsti dėl `/privatumas/`.
@@ -84,8 +87,8 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - `npm test` vykdomas ir „Actions“ prieš kiekvieną publikavimą: nepraėjus – nepublikuojama. Todėl testai negali priklausyti nuo to, ką galima pakeisti per `/admin` (`src/darbai`, `src/data`), nuo šios dienos ir nuo tinklo. Turinį imti iš `tests/bandomasis-turinys.mjs`.
 - Jei po kodo pakeitimo testai nepraėjo, stovi ir užsakovo publikavimas – taisyti iškart.
 - „Actions“ aplinka skiriasi nuo kompiuterio (`GITHUB_ACTIONS`, `CI`, „Linux“). Prieš siunčiant pakeistus testus paleisti ir `GITHUB_ACTIONS=true CI=true npm test`.
-- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`; kiekvieno – pradžia, `darbai/` ir naujausias darbas `darbas/`. `/tikras/` – dabartinis turinys iš `src/`: tikrinama tik išvaizda, todėl jį pakeitus per `/admin` testai lieka tie patys. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
-- Kontrastas (tekstas 4,5:1, valdiklių ribos ir fokusas 3:1), antraščių lygiai ir išlindimas už ekrano matuojami visuose puslapiuose (`isvaizda.ekranai.ts`).
+- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Turinio variantai aprašyti `bandomasis-turinys.mjs`; juos rodo `node tests/serveris.mjs`: `/` – septyni darbai (tarp jų ir netvarkingų), `/be-darbu/`, `/vienas/`, `/trys/`, `/vienos-rusies/`, `/ilgas/`, `/dvylika/` (paslaugų), `/be-kontaktu/`, `/vienas-faktas/`, `/ilgi-faktai/`, `/be-faktu/`, `/po-viena/` (aštuoni darbai po vieną nuotrauką), `/du/` (su viena ir su trimis), `/viena-foto/` (vienintelis darbas su vienintele); kiekvieno – pradžia, `darbai/` ir naujausias darbas `darbas/`. Kur vaikštoma iš darbo į darbą (`SAVARANKISKI`, `serveris.mjs`), yra visi varianto darbai, o nuorodos lieka jame; kitų variantų nuorodos veda į `/`. Variantas `simtas` (100 darbų) – tik kūrimo testui. `/tikras/` – dabartinis turinys iš `src/`: tikrinama tik išvaizda, todėl jį pakeitus per `/admin` testai lieka tie patys. Paleidus jį prievadu 4398 ir nurodžius `AD_SERVERIS=1`, kelis „Playwright“ paleidimus galima vykdyti kartu.
+- Kontrastas (tekstas 4,5:1, valdiklių ribos ir fokusas 3:1), antraščių lygiai ir išlindimas už ekrano matuojami visuose puslapiuose ir peržiūros lange (`isvaizda.ekranai.ts`). Braukimas (`saveika.ekranai.ts`) „Chromium“ bandomas tikru lietimu, „WebKit“ – siunčiamais lietimo įvykiais: tikro ten imituoti negalima.
 - Bandomasis kūrimas valdomas kintamaisiais `AD_TURINYS` (turinio katalogas), `AD_BANDYMAS` (vardas; rezultatas – `.bandymai/<vardas>`, savas nuotraukų podėlis), `AD_DATA` (kūrimo diena) ir `AD_ADRESAS` (svetainės adresas; numatytasis – tikrasis).
 - Testuose – tik piešiniai ir išgalvoti duomenys, ne tikros nuotraukos ar žmonės.
 

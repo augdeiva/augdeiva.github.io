@@ -1,10 +1,21 @@
 ---
-/* Nuotraukų peržiūros langas (src/scripts/perziura.ts). Atidaro nuorodos su data-nuotrauka. */
+/* Nuotraukų peržiūros langas. Atidaro nuorodos su data-nuotrauka. Skriptą (src/scripts/perziura.ts) įkelia puslapis –
+   vienu failu su kitais savo skriptais. */
+import type { Darbas } from '../lib/darbai.ts';
+import { SARASO_ADRESAS } from '../lib/eile.ts';
+interface Props {
+  /** Šio puslapio darbas. */
+  darbas: Darbas;
+  /** Ar svetainėje yra kitų darbų: jų nuotraukų sąrašas parsiunčiamas atidarius langą. */
+  yraKitu: boolean;
+}
+const { darbas, yraKitu } = Astro.props;
 ---
-<dialog class="perziura tamsi" aria-label="Nuotraukų peržiūra">
+<dialog class="perziura tamsi" aria-label="Nuotraukų peržiūra" data-darbas={`/darbai/${darbas.id}/`} data-sarasas={yraKitu ? SARASO_ADRESAS : undefined}>
   <div class="perziura__virsus">
-    <p aria-live="polite" data-skaitiklis></p>
-    <button class="mygtukas mygtukas--antras" type="button" data-uzdaryti>Uždaryti</button>
+    {/* Nuoroda be adreso – paprastas tekstas; adresą gauna tik kito darbo pavadinimas */}
+    <p class="perziura__uzrasas" aria-live="polite" aria-atomic="true"><a data-pavadinimas><span>{darbas.pavadinimas}</span></a> <span class="perziura__nr" data-skaitiklis></span></p>
+    <button class="mygtukas mygtukas--antras" type="button" autofocus data-uzdaryti>Uždaryti</button>
   </div>
   <div class="perziura__foto"><img alt="" data-didele /></div>
   <div class="perziura__apacia">
@@ -12,6 +23,3 @@
     <button class="mygtukas mygtukas--antras" type="button" data-tolesne>Tolesnė</button>
   </div>
 </dialog>
-<script>
-  import '../scripts/perziura.ts';
-</script>

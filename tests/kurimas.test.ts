@@ -1,12 +1,13 @@
 /* Ar svetainė susikuria su įprastu, nepilnu, klaidingu ir tuščiu turiniu, ir kas tada rodoma */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { domenoVardas } from '../src/lib/adresas.ts';
+import type { EilesDarbas } from '../src/lib/eile.ts';
 import { DOMENAS_IKI, type Rusis } from './bandomasis-turinys.mjs';
 import { kurti as kurtiSvetaine } from './kurti.mjs';
 import { DARBAI, ILGAS, TRUMPAS, id } from './pavyzdziai/darbai.mjs';
@@ -122,6 +123,19 @@ test('pilnas turinys: septyni darbai, vieno darbo puslapis, netvarkingi darbai',
   assert.equal([...darbas.matchAll(/data-nuotrauka(?=[ >])/g)].length, 4);
   assert.match(darbas, /href="\/darbai\/">← Visi darbai<\/a>/);
   assert.doesNotMatch(darbas, /Kiti darbai/);
+  // Gretimi darbai – sąrašo tvarka, ratu: prieš pirmą – paskutinis
+  assert.equal(tekstas(dalis(darbas, 'nav', 'class="gretimi"')), '← Ankstesnis darbas Kitas darbas →');
+  assert.deepEqual([...dalis(darbas, 'nav', 'class="gretimi"').matchAll(/aria-label="((?:Anks|Kit)[^"]+: [^"]+)"/g)].map((m) => m[1]), ['Ankstesnis darbas: Bandomasis objektas be datos', `Kitas darbas: ${DARBAI[1]!.pavadinimas}`]);
+  assert.deepEqual([...dalis(darbas, 'nav', 'class="gretimi"').matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/darbai/objektas-be-datos/', `/darbai/${id(DARBAI[1]!)}/`]);
+  // Peržiūros sąrašas: ta pati tvarka, kiekvieno darbo nuotraukos – tos pačios didelės kopijos kaip jo puslapyje
+  const sarasas = JSON.parse(readFileSync(`${dist}/darbai/nuotraukos.json`, 'utf8')) as EilesDarbas[];
+  assert.deepEqual(sarasas.map((x) => x.adresas), korteles(visi).map((x) => `/darbai/${x}/`));
+  for (const x of sarasas) {
+    const h = puslapis(x.adresas.slice(1));
+    assert.deepEqual(x.nuotraukos, [...h.matchAll(/<a href="([^"]+)" data-nuotrauka/g)].map((m) => m[1]), x.adresas);
+    for (const n of x.nuotraukos) assert.ok(existsSync(dist + n), n);
+  }
+  assert.match(darbas, /data-sarasas="\/darbai\/nuotraukos\.json"/);
   assert.match(darbas, /<meta property="og:image" content="https:\/\/augdeiva\.lt\/nuotraukos\/[0-9a-f]+-bendrinimui\.jpg"/);
   // Iš dalies sugadintas: lieka viena tinkama nuotrauka ir žinoma rūšis; vietos nėra – nėra ir jos eilutės
   const sugadintas = puslapis('darbai/2023-05-05-dalis-sugadinta/');
@@ -205,11 +219,14 @@ test('vienintelis darbas rodomas viršuje, todėl skyriaus „Atlikti objektai�
   const darbai = puslapis('darbai/');
   assert.deepEqual(korteles(darbai), [id(DARBAI[0]!)]);
   assert.doesNotMatch(darbai, /data-rusis/);
+  assert.doesNotMatch(puslapis(`darbai/${id(DARBAI[0]!)}/`), /class="gretimi"|data-sarasas|(?:Ankstesnis|Kitas) darbas/, 'kitų darbų nėra – nėra ir į ką vesti');
 });
 
 test('pradžioje viršaus darbas skyriuje nekartojamas: 2, 7 ir 8 darbai', async () => {
   const du = await kurti('du');
   assert.deepEqual(korteles(du.puslapis('')), [id(DARBAI[1]!)]);
+  // Du darbai: abu kaimynai būtų tas pats, todėl lieka viena nuoroda
+  assert.match(tekstas(dalis(du.puslapis(`darbai/${id(DARBAI[0]!)}/`), 'nav', 'class="gretimi"')), /^Kitas darbas →$/);
   const septyni = (await kurti('pilnas', false, {}, 'septyni')).puslapis('');
   assert.deepEqual(korteles(septyni), DARBAI.slice(1).map(id));
   assert.doesNotMatch(septyni, />Visi darbai</);
@@ -218,6 +235,13 @@ test('pradžioje viršaus darbas skyriuje nekartojamas: 2, 7 ir 8 darbai', async
   assert.match(astuoni, /href="\/darbai\/">Visi darbai<\/a>/);
   const virsuje = /<figcaption><a href="\/darbai\/([^/]+)\//.exec(astuoni)?.[1];
   assert.ok(virsuje && !korteles(astuoni).includes(virsuje));
+});
+
+test('darbo puslapis neauga kartu su darbų skaičiumi', async () => {
+  const k = `darbai/${id(DARBAI[0]!)}/index.html`;
+  const dydis = async (rusis: Rusis): Promise<number> => statSync(path.join((await kurti(rusis)).dist, k)).size;
+  const [astuoni, simtas] = [await dydis('po-viena'), await dydis('simtas')];
+  assert.ok(Math.abs(simtas - astuoni) <= 1024, `8 darbai – ${astuoni} B, 100 – ${simtas} B`);
 });
 
 test('trys darbai: viršuje – pasirinktas, „Visi darbai“ nereikia', async () => {

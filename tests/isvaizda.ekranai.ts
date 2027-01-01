@@ -15,7 +15,7 @@ const PUSLAPIAI = [
 /** Kitas turinys (tests/serveris.mjs) – tikroje svetainėje tokių adresų nėra. */
 const KITAS_TURINYS = [
   '/be-darbu/', '/be-darbu/darbai/', '/vienas/', '/vienas/darbai/', '/trys/', '/vienos-rusies/', '/ilgas/', '/ilgas/darbai/', '/ilgas/darbas/', '/dvylika/',
-  '/be-kontaktu/', '/be-kontaktu/darbas/', '/vienas-faktas/', '/ilgi-faktai/', '/be-faktu/',
+  '/be-kontaktu/', '/be-kontaktu/darbas/', '/vienas-faktas/', '/ilgi-faktai/', '/be-faktu/', '/po-viena/', '/po-viena/darbas/', '/du/', '/du/darbas/', '/viena-foto/darbas/',
 ];
 const EKRANAI: [number, number][] = [
   [320, 640], [360, 640], [390, 844], [430, 932], [844, 390], [600, 960], [768, 1024], [820, 1180],
@@ -45,7 +45,7 @@ const patikrinti = (page: Page, lieciamas: boolean) => page.evaluate((tikrintiDy
     if (r.width < 43.5 || r.height < 43.5) mazi.push(`${vardas(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
   // Greta esančios dalys viena ant kitos neužlipa
-  for (const p of document.querySelectorAll('main > section, .ribos, .virsus__tinklas, .virsus__tekstas, .darbai, .darbas a, .darbo-tinklas, .galerija, .paslaugos, .paslauga, .apie, .vertybes, .kontaktai, .kontaktai__pagr, .mygtukai, .sarasas div, .faktai, .antraste__eile, .meniu, .zymos, .atranka')) {
+  for (const p of document.querySelectorAll('main > section, .ribos, .virsus__tinklas, .virsus__tekstas, .darbai, .darbas a, .darbo-tinklas, .darbo-tinklas > div, .galerija, .gretimi, .perziura, .perziura__virsus, .perziura__uzrasas, .perziura__apacia, .paslaugos, .paslauga, .apie, .vertybes, .kontaktai, .kontaktai__pagr, .mygtukai, .sarasas div, .faktai, .antraste__eile, .meniu, .zymos, .atranka')) {
     const v = [...p.children].filter((e) => matomas(e) && !absoliutus(e)).map((e) => [e, e.getBoundingClientRect()] as const);
     v.forEach(([a, x], i) => v.slice(i + 1).forEach(([b, y]) => {
       if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) islenda.push(`persidengia: ${vardas(a)} × ${vardas(b)}`);
@@ -119,6 +119,32 @@ for (const [width, height] of EKRANAI) {
         await page.goto(`/tikras${p}`);
         await page.evaluate(() => document.fonts.ready);
         expect.soft(await patikrinti(page, lieciamas), p).toEqual(TVARKINGA);
+      }
+      expect(klaidos).toEqual([]);
+    });
+    test('nuotraukų peržiūra', async ({ page }) => {
+      const klaidos = konsole(page);
+      // Labai ilgas pavadinimas su skaitikliu, trumpas ir vienintelė svetainės nuotrauka be mygtukų
+      for (const [p, zingsniu] of [['/ilgas/darbas/', 0], ['', 5], ['/po-viena/darbas/', 2], ['/viena-foto/darbas/', 0]] as const) {
+        if (p) {
+          await page.goto(p);
+          const sarasas = p === '/viena-foto/darbas/' ? undefined : page.waitForResponse(/nuotraukos\.json/);
+          await page.locator('.galerija a').first().click();
+          await (await sarasas)?.finished();
+          if (sarasas) await expect(page.getByRole('button', { name: 'Tolesnė' })).toBeVisible();
+        }
+        for (let i = 0; i < zingsniu; i += 1) await page.keyboard.press('ArrowRight');
+        await expect.poll(() => page.locator('.perziura img').evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
+        expect.soft(await patikrinti(page, true), `${p} +${zingsniu}`).toEqual(TVARKINGA);
+        const r = await page.evaluate(() => {
+          const s = (z: string): DOMRect => document.querySelector(`.perziura ${z}`)!.getBoundingClientRect();
+          const pav = document.querySelector<HTMLElement>('.perziura [data-pavadinimas] span')!;
+          return { uzdaryti: s('[data-uzdaryti]').right <= innerWidth && s('[data-uzdaryti]').top >= 0, eiluciu: Math.round(pav.clientHeight / parseFloat(getComputedStyle(pav).lineHeight)), apacia: s('.perziura__foto').bottom <= innerHeight + 0.5, foto: s('.perziura__foto').height };
+        });
+        expect.soft(r, `${p} +${zingsniu}`).toMatchObject({ uzdaryti: true, apacia: true });
+        expect.soft(r.eiluciu).toBeLessThanOrEqual(2);
+        await expect.soft(page.locator('.perziura [data-pavadinimas][href]')).toHaveCount(zingsniu ? 1 : 0);
+        expect.soft(r.foto, 'nuotraukai lieka daugiau kaip pusė lango').toBeGreaterThan(height / 2);
       }
       expect(klaidos).toEqual([]);
     });

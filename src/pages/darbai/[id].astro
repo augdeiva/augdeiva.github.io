@@ -5,14 +5,16 @@ import RasytiLaiska from '../../components/RasytiLaiska.astro';
 import Telefonas from '../../components/Telefonas.astro';
 import Zymos from '../../components/Zymos.astro';
 import Maketas from '../../layouts/Maketas.astro';
+import { gretimi } from '../../lib/atranka.ts';
 import { darbai, type Darbas } from '../../lib/darbai.ts';
 import { kontaktai } from '../../lib/duomenys.ts';
+import { nuotraukosAlt } from '../../lib/eile.ts';
 import { bendrinimui, didele } from '../../lib/nuotraukos.ts';
 import { adresas, istrauka, pastraipos, tarpai } from '../../lib/tekstas.ts';
 
-export const getStaticPaths = async () => (await darbai()).map((d) => ({ params: { id: d.id }, props: { d } }));
-interface Props { d: Darbas }
-const { d } = Astro.props;
+export const getStaticPaths = async () => (await darbai()).map((d, _, visi) => ({ params: { id: d.id }, props: { d, ...gretimi(visi, d.id) } }));
+interface Props { d: Darbas; ankstesnis?: Darbas; kitas?: Darbas }
+const { d, ankstesnis, kitas } = Astro.props;
 const k = kontaktai();
 /* „Pavadinimas. Vieta, 2026. Atlikti darbai: pamatai, mūras.“ – kai darbas be aprašo */
 const trumpai = [
@@ -28,12 +30,20 @@ const MAZAS = '(max-width: 48rem) 92vw, (max-width: 62rem) 46vw, (max-width: 74r
     <div class="ribos">
       <div class="darbo-galva"><a class="kelias" href="/darbai/">← Visi darbai</a><h1>{tarpai(d.pavadinimas)}</h1></div>
       <div class="darbo-tinklas">
-        <div class="galerija">
-          {d.nuotraukos.map((n, i) => (
-            <a href={didele(n)} data-nuotrauka>
-              <Nuotrauka nuotrauka={n} alt={`${d.pavadinimas}, ${i + 1} nuotrauka`} plotis={i ? MAZAS : DIDELIS} remelis={i ? 4 / 3 : 3 / 2} didelis skubi={i === 0} />
-            </a>
-          ))}
+        <div>
+          <div class="galerija">
+            {d.nuotraukos.map((n, i) => (
+              <a href={didele(n)} data-nuotrauka>
+                <Nuotrauka nuotrauka={n} alt={nuotraukosAlt(d.pavadinimas, i)} plotis={i ? MAZAS : DIDELIS} remelis={i ? 4 / 3 : 3 / 2} didelis skubi={i === 0} />
+              </a>
+            ))}
+          </div>
+          {kitas && (
+            <nav class="gretimi" aria-label="Ankstesnis ir kitas darbas">
+              {ankstesnis && <a class="kelias" href={`/darbai/${ankstesnis.id}/`} aria-label={`Ankstesnis darbas: ${ankstesnis.pavadinimas}`} data-gretimas="ankstesnis">←&nbsp;Ankstesnis darbas</a>}
+              <a class="kelias" href={`/darbai/${kitas.id}/`} aria-label={`Kitas darbas: ${kitas.pavadinimas}`} data-gretimas="kitas">Kitas darbas&nbsp;→</a>
+            </nav>
+          )}
         </div>
         {(yraFaktu || d.aprasas || k.skambinti || k.epastas) && (
           <aside class="faktai" aria-label="Apie šį darbą">
@@ -52,8 +62,10 @@ const MAZAS = '(max-width: 48rem) 92vw, (max-width: 62rem) 46vw, (max-width: 74r
       </div>
     </div>
   </section>
-  <Perziura />
+  <Perziura darbas={d} yraKitu={Boolean(kitas)} />
   <script>
+    import '../../scripts/perziura.ts';
+    import '../../scripts/gretimi.ts';
     import '../../scripts/skiltis.ts';
   </script>
 </Maketas>

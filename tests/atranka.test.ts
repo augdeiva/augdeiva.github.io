@@ -1,7 +1,7 @@
 /* Kuris darbas rodomas viršuje ir kokie rūšių mygtukai */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RUSYS, atrankosRusys, darbuAprasas, pradziosDarbai, virsausDarbas, type Rusis } from '../src/lib/atranka.ts';
+import { RUSYS, atrankosRusys, darbuAprasas, gretimi, pradziosDarbai, virsausDarbas, type Rusis } from '../src/lib/atranka.ts';
 
 const rusis = (id: Rusis['id']): Rusis => RUSYS.find((r) => r.id === id) as Rusis;
 const d = (id: string, ...rusys: Rusis['id'][]): { id: string; rusys: Rusis[] } => ({ id, rusys: rusys.map(rusis) });
@@ -32,6 +32,16 @@ test('pradžia: viršaus darbas skyriuje nekartojamas, „Visi darbai“ – kai
   assert.equal(p(7, 'c'), 'c | abdefg', 'pasirinktas per /admin');
   assert.equal(p(8, 'h'), 'h | abcdef | visi');
   assert.equal(p(3, 'istrintas'), 'a | bc');
+});
+
+test('gretimi darbai – sąrašo tvarka, ratu; kai darbų du – tik kitas', () => {
+  const darbai = [d('a'), d('b'), d('c')];
+  const g = (sarasas: typeof darbai, id: string): (string | undefined)[] => { const x = gretimi(sarasas, id); return [x.ankstesnis?.id, x.kitas?.id]; };
+  assert.deepEqual(g(darbai, 'b'), ['a', 'c']);
+  assert.deepEqual(g(darbai, 'a'), ['c', 'b']);
+  assert.deepEqual(g(darbai, 'c'), ['b', 'a']);
+  assert.deepEqual(g(darbai.slice(0, 2), 'b'), [undefined, 'a']);
+  assert.deepEqual(g(darbai.slice(0, 1), 'a'), [undefined, undefined]);
 });
 
 test('rūšių mygtukai: tik esamos rūšys, statybos eilės tvarka; kai atsirinkti nėra ko – jokių', () => {

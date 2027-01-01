@@ -26,7 +26,7 @@ let patikrinta = 0;
 for (const [f, h] of turinys) {
   const puslapis = `/${path.relative(saknis, f).replaceAll(path.sep, '/').replace(/index\.html$/, '')}`;
   const adresai = [
-    ...[...h.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => atkoduoti(m[1])).filter((a) => !SAVA.test(a)),
+    ...[...h.matchAll(/\s(?:href|src|data-darbas|data-sarasas)="([^"]*)"/g)].map((m) => atkoduoti(m[1])).filter((a) => !SAVA.test(a)),
     // Bendrinimo žymos (og:image, og:url)
     ...[...h.matchAll(/\scontent="(https?:[^"]*)"/g)].map((m) => atkoduoti(m[1])).filter((a) => a.startsWith(SVETAINE)),
     ...[...h.matchAll(/\s(?:data-)?srcset="([^"]*)"/g)].flatMap((m) => atkoduoti(m[1]).split(/,\s+/).map((x) => x.trim().split(/\s+/)[0])),
@@ -42,6 +42,13 @@ for (const [f, h] of turinys) {
     else if (u.hash && turinys.has(tikslas) && !turinys.get(tikslas).includes(`id="${decodeURIComponent(u.hash.slice(1))}"`)) {
       klaidos.add(`${puslapis}: puslapyje nėra žymos ${a}`);
     }
+  }
+}
+// Peržiūros lango sąrašas: kiekvieno darbo puslapis ir nuotraukos
+for (const f of failai.filter((x) => path.basename(x) === 'nuotraukos.json')) {
+  for (const a of JSON.parse(readFileSync(f, 'utf8')).flatMap((d) => [d.adresas, ...d.nuotraukos])) {
+    patikrinta++;
+    if (!rasti(a)) klaidos.add(`nuotraukos.json: nėra ${a}`);
   }
 }
 const zemelapis = failai.filter((f) => /sitemap-\d+\.xml$/.test(f)).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));

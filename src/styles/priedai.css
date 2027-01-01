@@ -37,6 +37,14 @@ main > section:last-of-type { flex-grow: 1; }
 /* ---------- Vienas darbas, privatumas ---------- */
 /* Skydas be sąrašo (nėra nei vietos, nei metų, nei rūšių): aprašas ar mygtukas neprilimpa prie krašto */
 .faktai > :first-child:not(.sarasas) { margin-top: 1rem; }
+/* „← Ankstesnis darbas“ kairėje, „Kitas darbas →“ dešinėje; vienintelė nuoroda – dešinėje */
+.gretimi { display: flex; justify-content: space-between; gap: .75rem; margin-top: .75rem; }
+.gretimi [data-gretimas="kitas"] { margin-left: auto; text-align: right; }
+/* Siauriausiuose telefonuose abi nuorodos telpa vienoje eilutėje */
+@media (max-width: 21.5rem) { .gretimi { gap: .25rem; font-size: .9375rem; } }
+/* Braukiant per nuotrauką į šoną verčiama (src/scripts/braukimas.ts), o aukštyn ir žemyn slenka puslapis. Priartinus
+   pirštas vėl gali viską – nuotrauka stumdoma */
+html:not(.priartinta) .braukiama { touch-action: pan-y pinch-zoom; }
 /* Netelpantis į langą skydas limpa apačia (aukštį įrašo src/scripts/skiltis.ts), kad mygtukai visada būtų po ranka */
 @media (min-width: 62rem) { .faktai { top: min(5.5rem, calc(100vh - var(--aukstis, 0px) - 1.5rem)); } }
 /* Nuoroda sakinyje: paspaudžiamas plotas – 44 px kaip visur, o eilučių tarpai nesikeičia (paraštės atima tai, ką prideda užpildas) */
@@ -51,7 +59,13 @@ html:has(.perziura[open]) { overflow: hidden; }
 .perziura::backdrop { background: #0f2318; }
 .perziura .mygtukas { min-height: 2.75rem; padding-block: .5rem; }
 .perziura__virsus { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; }
-.perziura__foto { min-height: 0; padding: 0 1rem; touch-action: pan-y pinch-zoom; }
+.perziura__virsus .mygtukas { flex: none; }
+/* Pavadinimas – ne daugiau kaip dvi eilutės; kai jis ilgas, „2 iš 5“ – po juo, o „Uždaryti“ lieka vietoje */
+.perziura__uzrasas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; line-height: 1.3; }
+.perziura__uzrasas a { display: inline-flex; align-items: center; min-width: 2.75rem; max-width: 100%; min-height: 2.75rem; font-weight: 600; }
+.perziura__uzrasas a span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.perziura__nr { white-space: nowrap; }
+.perziura__foto { min-height: 0; padding: 0 1rem; }
 .perziura__foto img { width: 100%; height: 100%; object-fit: contain; }
 .perziura__apacia { display: flex; justify-content: center; gap: .75rem; padding: .75rem 1rem 1rem; }
 @media (max-width: 48rem) {

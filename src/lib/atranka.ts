@@ -35,6 +35,13 @@ export function pradziosDarbai<T extends Atrenkamas>(darbai: readonly T[], pasir
   return { virsus, skyrius: kiti.slice(0, KIEK), yraDaugiau: kiti.length > KIEK };
 }
 
+/** Darbo kaimynai sąraše, ratu: po paskutinio – pirmas. Kai darbų du, abu kaimynai būtų tas pats – lieka tik kitas. */
+export function gretimi<T extends Atrenkamas>(darbai: readonly T[], id: string): { ankstesnis?: T | undefined; kitas?: T | undefined } {
+  const i = darbai.findIndex((d) => d.id === id);
+  if (i < 0 || darbai.length < 2) return {};
+  return { ankstesnis: darbai.length > 2 ? darbai.at(i - 1) : undefined, kitas: darbai[(i + 1) % darbai.length] };
+}
+
 const esamos = (darbai: readonly Atrenkamas[]): Rusis[] => RUSYS.filter((r) => darbai.some((d) => d.rusys.includes(r)));
 
 /** Rūšių mygtukai: tik rūšys, kurių darbų yra. Kai rūšis viena arba kiekvienas darbas turi jas visas, atsirinkti nėra
