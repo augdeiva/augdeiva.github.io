@@ -1,22 +1,20 @@
-sakinys: Darbai surašyti ta tvarka, kuria kyla pastatas. Atliekame ir visą statybą, ir atskirus etapus.
+sakinys: Darbai surašyti ta tvarka, kuria kyla pastatas. Atliekame ir visą statybą, ir atskirus etapus. Prireikus padedame pasirūpinti projektais ir visa dokumentacija.
 sarasas:
   - pavadinimas: Pamatai
     sakinys: Įrengiame pamatus gyvenamiesiems ir komerciniams pastatams.
-  - pavadinimas: Grindų betonavimas
-    sakinys: Betonuojame grindis namuose, garažuose ir sandėliuose.
-  - pavadinimas: Perdangos
-    sakinys: Montuojame perdangas tarp aukštų.
+  - pavadinimas: Lauko inžineriniai tinklai
+    sakinys: Atvedame iki pastato vandentiekį, nuotekas ir elektrą.
   - pavadinimas: Mūras
     sakinys: Mūrijame laikančias sienas ir pertvaras.
-  - pavadinimas: Stogai
-    sakinys: Įrengiame stogus nuo konstrukcijos iki dangos.
+  - pavadinimas: Stogai ir langai
+    sakinys: Įrengiame stogus nuo konstrukcijos iki dangos, montuojame langus.
   - pavadinimas: Stogo ir fasado apšiltinimas
     sakinys: Apšiltiname stogus ir fasadus.
-  - pavadinimas: Fasadų apdaila
-    sakinys: Atliekame fasadų apdailą.
-  - pavadinimas: Inžineriniai tinklai
-    sakinys: Įrengiame elektros, vandentiekio ir šildymo tinklus.
+  - pavadinimas: Vidaus inžineriniai tinklai
+    sakinys: Pastato viduje įrengiame elektros, vandentiekio ir šildymo tinklus.
+  - pavadinimas: Grindų apšiltinimas ir betonavimas
+    sakinys: Apšiltiname ir betonuojame grindis.
   - pavadinimas: Tinkavimas
-    sakinys: Tinkuojame sienas ir lubas.
+    sakinys: Tinkuojame sienas.
   - pavadinimas: Gerbūvis ir trinkelės
     sakinys: Tvarkome aplinką ir klojame trinkeles.

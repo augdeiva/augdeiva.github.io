@@ -167,7 +167,7 @@ singletons:
         required: false
         collapsed: true
         summary: '{{pavadinimas}}'
-        hint: "Rodomos šalia teksto. Gražiausiai atrodo trys."
+        hint: "Rodomos po tekstu. Gražiausiai atrodo trys."
         fields:
           - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Vienas žodis, pvz.: Kokybė." }
           - { name: sakinys, label: Sakinys, widget: text, required: false }
